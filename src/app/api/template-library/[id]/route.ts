@@ -45,6 +45,15 @@ export async function PUT(
   if (body.config !== undefined) update.config = body.config;
 
   await db.collection("templateLibrary").doc(id).update(update);
+
+  // O envio lê o template ativo da coleção legada — mantém em sincronia
+  const data = doc.data()!;
+  if (data.isActive && body.config !== undefined) {
+    const activeCollection =
+      data.type === "reply" ? "replyTemplates" : "remarketingTemplates";
+    await db.collection(activeCollection).doc(data.accountId).set(body.config);
+  }
+
   return NextResponse.json({ success: true });
 }
 

@@ -70,6 +70,9 @@ export interface RemarketingTemplateConfig {
   customBannerText?: string; // Substitui o texto do banner de desconto
   customFooterText?: string; // Substitui o texto do rodapé
 
+  // Idioma dos textos do e-mail (ex.: "pt", "en"); vazio = idioma da loja
+  language?: string;
+
   // Campanha sazonal (Black Friday, Dia das Mães, ...)
   campaignId?: CampaignPresetId | string;
 

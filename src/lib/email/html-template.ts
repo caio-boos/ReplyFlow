@@ -511,7 +511,8 @@ export function renderRemarketingEmailHtml(
   data: RemarketingEmailData,
   customTemplate?: RemarketingTemplateConfig,
 ): string {
-  const t = REMARKETING_TRANSLATIONS[resolveLanguage(data.language)];
+  const language = customTemplate?.language || data.language;
+  const t = REMARKETING_TRANSLATIONS[resolveLanguage(language)];
 
   // Cores do template (usa custom ou defaults)
   const colors = customTemplate
@@ -586,7 +587,7 @@ export function renderRemarketingEmailHtml(
   const deadline = resolveCountdownDeadline(customTemplate, sentAt);
   const countdownHtml =
     customTemplate && deadline
-      ? renderCountdownBlock(customTemplate, deadline, sentAt, data.language)
+      ? renderCountdownBlock(customTemplate, deadline, sentAt, language)
       : "";
 
   const vars: Record<string, string> = {
@@ -598,7 +599,7 @@ export function renderRemarketingEmailHtml(
       ? escapeHtml(
           formatDeadline(
             deadline,
-            data.language,
+            language,
             customTemplate?.countdownTimezone,
           ),
         )
@@ -638,17 +639,17 @@ export function renderRemarketingEmailHtml(
 
   // Com cronômetro, o prazo exato substitui o aviso genérico de 48h
   const validNoteHtml = deadline
-    ? COUNTDOWN_TRANSLATIONS[resolveLanguage(data.language)].endsAt(
+    ? COUNTDOWN_TRANSLATIONS[resolveLanguage(language)].endsAt(
         formatDeadline(
           deadline,
-          data.language,
+          language,
           customTemplate?.countdownTimezone,
         ),
       )
     : t.validNote;
 
   return `<!DOCTYPE html>
-<html lang="${resolveLanguage(data.language)}">
+<html lang="${resolveLanguage(language)}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">

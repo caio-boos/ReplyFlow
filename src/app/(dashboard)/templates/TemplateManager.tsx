@@ -731,12 +731,15 @@ export default function TemplateManager({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [testEmail, setTestEmail] = useState("");
   const [sending, setSending] = useState(false);
-  const [copyLanguageOverride, setCopyLanguageOverride] =
-    useState<CampaignCopyLanguage | null>(null);
 
-  // O idioma do conteúdo segue a loja até o lojista escolher outro
-  const copyLanguage =
-    copyLanguageOverride ?? resolveCampaignLanguage(replyLanguage ?? undefined);
+  // Idioma salvo no template; sem ele, segue a loja (mesmo padrão do envio)
+  const savedLanguage =
+    type === "remarketing"
+      ? (editConfig as RemarketingTemplateConfig).language
+      : undefined;
+  const copyLanguage = resolveCampaignLanguage(
+    savedLanguage || (replyLanguage ?? "pt-BR"),
+  );
 
   const load = useCallback(async () => {
     if (!accountId || accountId === "all") {
@@ -949,6 +952,7 @@ export default function TemplateManager({
       ...mc,
       ...preset.config,
       campaignId: preset.id,
+      language: copyLanguage,
       headerBannerText: copy.banner,
       customGreeting: copy.greeting,
       customBody: copy.body,
@@ -965,12 +969,16 @@ export default function TemplateManager({
 
   /** Ao trocar o idioma, retraduz os textos da campanha já aplicada. */
   const changeCopyLanguage = (language: CampaignCopyLanguage) => {
-    setCopyLanguageOverride(language);
     const campaignId = mc.campaignId;
-    if (type !== "remarketing" || !campaignId || campaignId === "none") return;
+    if (type !== "remarketing") return;
+    if (!campaignId || campaignId === "none") {
+      setEditConfig({ ...mc, language });
+      return;
+    }
     const copy = getCampaignCopy(campaignId as CampaignCopyId, language);
     setEditConfig({
       ...mc,
+      language,
       headerBannerText: copy.banner,
       customGreeting: copy.greeting,
       customBody: copy.body,

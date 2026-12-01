@@ -133,7 +133,9 @@ export async function POST(req: NextRequest) {
     discountPercent:
       typeof account.discountPercent === "number" ? account.discountPercent : 10,
     checkoutUrl: "https://exemplo.com/checkout",
-    language: (account.replyLanguage as string | undefined) ?? "pt-BR",
+    language:
+      template?.language ||
+      ((account.replyLanguage as string | undefined) ?? "pt-BR"),
     couponCode: (account.couponCode as string | undefined) ?? "CARRINHO20",
     sentAt,
   };

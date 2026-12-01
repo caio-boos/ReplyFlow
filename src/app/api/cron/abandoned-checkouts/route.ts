@@ -229,7 +229,6 @@ async function run(req: NextRequest) {
         (data.fantasyName as string | undefined) ||
         (data.label as string) ||
         data.shopifyDomain;
-      const language = (data.replyLanguage as string | undefined) ?? "pt-BR";
       const couponCode =
         (data.couponCode as string | undefined) || DEFAULT_COUPON_CODE;
       const discountPercent =
@@ -254,6 +253,9 @@ async function run(req: NextRequest) {
       const customTemplate = templateDoc.exists
         ? (templateDoc.data() as RemarketingTemplateConfig)
         : undefined;
+      const language =
+        customTemplate?.language ||
+        ((data.replyLanguage as string | undefined) ?? "pt-BR");
 
       const sentAt = new Date();
       const deadline = resolveCountdownDeadline(customTemplate, sentAt);

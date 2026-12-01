@@ -55,9 +55,8 @@ export async function POST(
     // Update active store for backward compat
     const activeCollection =
       type === "reply" ? "replyTemplates" : "remarketingTemplates";
-    tx.set(db.collection(activeCollection).doc(accountId), config, {
-      merge: true,
-    });
+    // Substitui (sem merge) para não sobrar campos do template anterior
+    tx.set(db.collection(activeCollection).doc(accountId), config);
   });
 
   return NextResponse.json({ success: true });
