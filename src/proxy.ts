@@ -41,6 +41,7 @@ const RESERVED_SEGMENTS = new Set([
   "dashboard", "accounts", "conversas", "customers", "context",
   "emails", "products", "remarketing", "stats", "tasks", "advertorials",
   "templates", "ferramentas", "membros", "sem-acesso", "planos", "perfil", "analytics",
+  "caderno",
   "login", "register", "api",
 ]);
 

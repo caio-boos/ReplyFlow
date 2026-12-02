@@ -18,6 +18,7 @@ const shell = {
       watermark: "Remove Watermark",
       videoClone: "AI Video Clone",
       members: "Members",
+      notebook: "Notebook",
     },
     locked: {
       title: "Available on the {plan} plan",
