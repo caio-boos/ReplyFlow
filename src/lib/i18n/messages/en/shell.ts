@@ -13,6 +13,7 @@ const shell = {
       remarketing: "Remarketing",
       templates: "Templates",
       advertorials: "Advertorials",
+      analytics: "Funnel & Retention",
       composeEmail: "Compose Email",
       watermark: "Remove Watermark",
       videoClone: "AI Video Clone",

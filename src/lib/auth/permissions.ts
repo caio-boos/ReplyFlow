@@ -153,6 +153,7 @@ const PAGE_RULES: Rule[] = [
   { prefix: "/templates", requires: "templates" },
   { prefix: "/advertorials", requires: "advertorials" },
   { prefix: "/products", requires: "advertorials" },
+  { prefix: "/analytics", requires: "advertorials" },
   { prefix: "/emails/new", requires: "emails" },
   { prefix: "/emails", requires: "conversas" },
   { prefix: "/ferramentas/marca-dagua", requires: "watermark" },
@@ -179,6 +180,7 @@ const API_RULES: Rule[] = [
   { prefix: "/api/template-library", requires: "templates" },
   { prefix: "/api/advertorials", requires: "advertorials" },
   { prefix: "/api/products", requires: "advertorials" },
+  { prefix: "/api/analytics", requires: "advertorials" },
   { prefix: "/api/video/clone", requires: "video_clone" },
   { prefix: "/api/video/watermark", requires: "watermark" },
 ];

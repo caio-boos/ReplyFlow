@@ -15,6 +15,7 @@ const shell: Messages["shell"] = {
       remarketing: "Remarketing",
       templates: "Plantillas",
       advertorials: "Advertoriales",
+      analytics: "Embudo y Retención",
       composeEmail: "Redactar correo",
       watermark: "Quitar marca de agua",
       videoClone: "Clonar video con IA",

@@ -16,7 +16,15 @@ import { getBillingConfig } from "@/lib/billing/config";
 import { getEntitlement } from "@/lib/billing/store";
 import { createT, localeFromRequest } from "@/lib/i18n/server";
 
-const PUBLIC_EXACT = new Set(["/", "/login", "/register", "/api/team/accept", "/api/locale"]);
+const PUBLIC_EXACT = new Set([
+  "/",
+  "/login",
+  "/register",
+  "/api/team/accept",
+  "/api/locale",
+  // Ingestão do tracker.js (lojas Shopify, sem sessão; CORS liberado na rota).
+  "/api/track",
+]);
 
 const PUBLIC_PREFIXES = [
   "/login/",
@@ -32,7 +40,7 @@ const PUBLIC_PREFIXES = [
 const RESERVED_SEGMENTS = new Set([
   "dashboard", "accounts", "conversas", "customers", "context",
   "emails", "products", "remarketing", "stats", "tasks", "advertorials",
-  "templates", "ferramentas", "membros", "sem-acesso", "planos", "perfil",
+  "templates", "ferramentas", "membros", "sem-acesso", "planos", "perfil", "analytics",
   "login", "register", "api",
 ]);
 

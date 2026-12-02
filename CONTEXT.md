@@ -60,6 +60,7 @@ Vercel Cron (every 1 min)
 | `billing/{ownerUid}/usage/{YYYY-MM}` | Monthly AI reply counter (fair-use display) |
 | `stripeEvents/{eventId}` (`stripeEvents_test`) | Webhook idempotency log (processing/processed/failed) |
 | `billingFeedback` | Cancellation reasons/comments |
+| `page_visits` | Funnel analytics: 1 doc per storefront page visit (id = `visitId`), upserted by `/api/track` |
 
 ---
 
@@ -155,6 +156,7 @@ All pages are under the `(dashboard)` route group with a shared sidebar layout.
 | `/perfil/pagamento` | Failed-payment recovery (update card, retry charge) |
 | `/accounts` | Email account management (add/edit/delete accounts, Shopify OAuth) |
 | `/customers` | Customer CRM — list and detail views |
+| `/analytics` | Funnel & Retention — page reading depth, block drop-off, ADV → Product → Cart journey, visit X-ray |
 | `/emails/[id]` | Individual email detail with full thread and AI response preview |
 
 ---
@@ -264,6 +266,16 @@ BILLING_FIRST_CHARGE_GRACE_DAYS=3
 - **Legacy members**: accounts created before `BILLING_LAUNCH_AT` keep full access until launch + `BILLING_LEGACY_ACCESS_DAYS`; subscribing early sets the trial end to `max(now + 30d, transition end)`. `pnpm billing:migrate` (dry-run; `-- --apply`) pre-creates `billing/{uid}` docs without touching any other data.
 - **Admin accounts**: Firebase UIDs listed in `ADMIN_UIDS` get permanent, unlimited access (all features, no limits, automation on) regardless of Stripe state — checked before any Firestore read. Applies to the whole workspace, including invited members. Changing it requires a redeploy.
 - **Comp accounts**: set `comp: { reason: "..." }` (optionally `until`) on `billing/{uid}` in Firestore for free full access.
+
+---
+
+## Funnel & Retention analytics
+
+- **Tracker**: `public/tracker.js` (served at `/tracker.js`, headers in `next.config.ts`). Shopify stores embed `<script src="https://reply.picdev.com.br/tracker.js" defer></script>`; it detects ADV (`/pages/`), product and cart pages, maps blocks (`[data-step]` → `[data-track]` → `h1–h3` in `main/article/.shopify-section`), tracks scroll milestones, active time per block, interactions, add-to-cart (fetch/XHR `/cart/add`) and checkout, and sends cumulative state via `sendBeacon` (text/plain). Optional script attributes: `data-type`, `data-endpoint`.
+- **Ingestion**: `POST /api/track` (public, CORS `*`, 32KB limit). `src/lib/analytics/visits.ts` sanitizes and merges in a Firestore transaction — order-independent: max for scroll/time, sticky milestones, outcome only moves up (`reading < abandoned < adv_to_product < add_to_cart < checkout`).
+- **Store link**: `Shopify.shop` is matched against `accounts.shopifyDomain` (`src/lib/analytics/shops.ts`) → `accountId`/`ownerId`. Visits from unmatched domains are stored but never shown.
+- **Dashboard**: `/analytics` page + `GET /api/analytics/{pages,page-detail,journey,visits}`, gated by the `advertorials` permission and scoped to the user's stores. Aggregation is in memory (`src/lib/analytics/aggregate.ts`) over a capped, date-bounded query.
+- **Indexes**: `firestore.indexes.json` (deploy with `firebase deploy --only firestore:indexes`); queries need `page_visits(accountId, createdAt desc)` and `(accountId, path, createdAt desc)`.
 
 ---
 

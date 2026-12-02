@@ -24,4 +24,5 @@ export const APP_NAMESPACES = [
   "compose",
   "marketing",
   "tools",
+  "analytics",
 ] as const satisfies readonly Namespace[];
