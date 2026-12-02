@@ -4,13 +4,18 @@ import { useFormat, useT } from "@/lib/i18n/client";
 import type { PageRow, Summary } from "@/lib/analytics/aggregate";
 import {
   Card,
+  CsvButton,
   EmptyState,
   ErrorState,
   Kpi,
   Skeleton,
   TruncatedNote,
   TypeBadge,
+  dateStamp,
+  downloadCsv,
+  useCsvFormat,
   useDuration,
+  useMoney,
 } from "./ui";
 
 export interface PagesResponse {
@@ -23,9 +28,10 @@ export function SummaryKpis({ summary, loading }: { summary: Summary | null; loa
   const t = useT("analytics");
   const f = useFormat();
   const dur = useDuration();
+  const money = useMoney();
   const s = summary;
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
       <Kpi label={t("kpis.visits")} value={f.number(s?.visits ?? 0)} accent="indigo" loading={loading} />
       <Kpi label={t("kpis.sessions")} value={f.number(s?.sessions ?? 0)} loading={loading} />
       <Kpi label={t("kpis.avgScroll")} value={`${s?.avgScroll ?? 0}%`} accent="violet" loading={loading} />
@@ -38,6 +44,8 @@ export function SummaryKpis({ summary, loading }: { summary: Summary | null; loa
         loading={loading}
       />
       <Kpi label={t("kpis.abandonRate")} value={`${s?.abandonRate ?? 0}%`} accent="red" loading={loading} />
+      <Kpi label={t("kpis.purchases")} value={f.number(s?.purchases ?? 0)} accent="emerald" loading={loading} />
+      <Kpi label={t("kpis.revenue")} value={money(s?.revenue ?? 0, s?.currency)} accent="emerald" loading={loading} />
     </div>
   );
 }
@@ -61,6 +69,16 @@ export default function PagesTab({
   const f = useFormat();
   const dur = useDuration();
   const pages = data?.pages ?? [];
+  const csv = useCsvFormat();
+
+  function exportCsv() {
+    downloadCsv(
+      `paginas-${dateStamp()}.csv`,
+      ["shop", "page_type", "path", "title", "visits", "sessions", "avg_scroll", "avg_active_sec", "pass_rate", "checkout_rate", "abandon_rate", "purchases", "revenue", "currency", "last_visit"],
+      pages.map((p) => [p.shop, p.pageType, p.path, p.title, p.visits, p.sessions, p.avgScroll, p.avgActiveSec, p.passRate, p.checkoutRate, p.abandonRate, p.purchases, p.revenue, p.currency, p.lastVisitAt]),
+      csv,
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -69,6 +87,7 @@ export default function PagesTab({
       <Card
         title={t("pages.title")}
         subtitle={<TruncatedNote show={data?.truncated} />}
+        actions={pages.length > 0 && <CsvButton onClick={exportCsv} />}
       >
         {error ? (
           <ErrorState message={error} onRetry={onRetry} />

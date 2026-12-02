@@ -21,11 +21,15 @@ export interface Summary {
   sessions: number;
   avgScroll: number;
   avgActiveSec: number;
-  /** % de visitas que avançaram (ADV→produto, produto→carrinho, carrinho→checkout). */
+  /** % de visitas que avançaram (ADV→produto, produto→carrinho, carrinho→checkout, checkout→compra). */
   passRate: number;
-  /** % de visitas que chegaram ao checkout. */
+  /** % de visitas que chegaram ao checkout (ou compraram). */
   checkoutRate: number;
   abandonRate: number;
+  purchases: number;
+  revenue: number;
+  /** Moeda predominante; `revenue` soma só pedidos nela. */
+  currency: string | null;
   outcomes: Record<Outcome, number>;
 }
 
@@ -33,18 +37,51 @@ const PASS_RANK: Record<PageType, number> = {
   adv: outcomeRank("adv_to_product"),
   product: outcomeRank("add_to_cart"),
   cart: outcomeRank("checkout"),
+  checkout: outcomeRank("purchase"),
 };
 
 export function passed(v: Pick<StoredVisit, "pageType" | "outcome">): boolean {
   return outcomeRank(v.outcome) >= PASS_RANK[v.pageType];
 }
 
-function pct(part: number, total: number): number {
+export function pct(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
 }
 
-function avg(sum: number, count: number): number {
+export function avg(sum: number, count: number): number {
   return count > 0 ? Math.round((sum / count) * 10) / 10 : 0;
+}
+
+export interface Order {
+  orderId: string;
+  revenue: number;
+  currency: string | null;
+}
+
+/** Pedidos únicos (por orderId/visita) presentes nas visitas. */
+export function ordersOf(visits: Pick<StoredVisit, "outcome" | "orderId" | "visitId" | "revenue" | "currency">[]): Order[] {
+  const map = new Map<string, Order>();
+  for (const v of visits) {
+    if (v.outcome !== "purchase") continue;
+    const id = v.orderId ?? v.visitId;
+    if (!map.has(id)) map.set(id, { orderId: id, revenue: v.revenue, currency: v.currency });
+  }
+  return [...map.values()];
+}
+
+export function primaryCurrency(orders: Order[]): string | null {
+  const counts = new Map<string, number>();
+  for (const o of orders) if (o.currency) counts.set(o.currency, (counts.get(o.currency) ?? 0) + 1);
+  let best: string | null = null;
+  for (const [c, n] of counts) if (!best || n > (counts.get(best) ?? 0)) best = c;
+  return best;
+}
+
+export function revenueOf(orders: Order[], currency: string | null): number {
+  const total = orders
+    .filter((o) => !currency || !o.currency || o.currency === currency)
+    .reduce((s, o) => s + o.revenue, 0);
+  return Math.round(total * 100) / 100;
 }
 
 export function summarize(visits: VisitRow[]): Summary {
@@ -53,26 +90,36 @@ export function summarize(visits: VisitRow[]): Summary {
   let scroll = 0;
   let active = 0;
   let pass = 0;
+  // Visitas de checkout não têm scroll/tempo: ficam fora das médias de leitura.
+  let reading = 0;
   for (const v of visits) {
     sessions.add(v.sessionId);
     outcomes[v.outcome] = (outcomes[v.outcome] ?? 0) + 1;
-    scroll += v.maxScroll;
-    active += v.activeSec;
+    if (v.pageType !== "checkout") {
+      reading++;
+      scroll += v.maxScroll;
+      active += v.activeSec;
+    }
     if (passed(v)) pass++;
   }
+  const orders = ordersOf(visits);
+  const currency = primaryCurrency(orders);
   return {
     visits: visits.length,
     sessions: sessions.size,
-    avgScroll: avg(scroll, visits.length),
-    avgActiveSec: avg(active, visits.length),
+    avgScroll: avg(scroll, reading),
+    avgActiveSec: avg(active, reading),
     passRate: pct(pass, visits.length),
-    checkoutRate: pct(outcomes.checkout, visits.length),
+    checkoutRate: pct(outcomes.checkout + outcomes.purchase, visits.length),
     abandonRate: pct(outcomes.abandoned, visits.length),
+    purchases: orders.length,
+    revenue: revenueOf(orders, currency),
+    currency,
     outcomes,
   };
 }
 
-function groupBy<K>(visits: VisitRow[], key: (v: VisitRow) => K): Map<K, VisitRow[]> {
+export function groupBy<K>(visits: VisitRow[], key: (v: VisitRow) => K): Map<K, VisitRow[]> {
   const map = new Map<K, VisitRow[]>();
   for (const v of visits) {
     const k = key(v);
@@ -241,13 +288,123 @@ export function pageDetail(visits: VisitRow[]): PageDetail {
   };
 }
 
-// ─── Jornada ADV → Produto → Carrinho ────────────────────────────────────────
+// ─── Sessões ─────────────────────────────────────────────────────────────────
+
+/** Uma sessão (pd_sid) de um visitante numa loja, com tudo o que ela atingiu. */
+export interface SessionAgg {
+  shop: string;
+  sessionId: string;
+  /** Atribuição: primeira visita com UTM, senão a primeira visita. */
+  utmSource: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  device: VisitRow["device"];
+  inAppBrowser: VisitRow["inAppBrowser"];
+  firstAt: string;
+  maxRank: number;
+  /** ADVs ligados à sessão (visitados ou herdados via entryAdv). */
+  advs: Set<string>;
+  products: Set<string>;
+  visits: VisitRow[];
+  orders: Order[];
+}
+
+export function sessionsOf(visits: VisitRow[]): SessionAgg[] {
+  const out: SessionAgg[] = [];
+  for (const list of groupBy(visits, (v) => `${v.shop}\u0000${v.sessionId}`).values()) {
+    const sorted = [...list].sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+    const attributed = sorted.find((v) => v.utmSource || v.utmCampaign || v.utmContent) ?? sorted[0];
+    const advs = new Set<string>();
+    const products = new Set<string>();
+    for (const v of sorted) {
+      if (v.pageType === "adv") advs.add(v.path);
+      else if (v.entryAdv) advs.add(v.entryAdv);
+      if (v.pageType === "product") products.add(v.path);
+    }
+    out.push({
+      shop: sorted[0].shop,
+      sessionId: sorted[0].sessionId,
+      utmSource: attributed.utmSource,
+      utmCampaign: attributed.utmCampaign,
+      utmContent: attributed.utmContent,
+      device: sorted[0].device,
+      inAppBrowser: sorted[0].inAppBrowser,
+      firstAt: sorted[0].createdAt,
+      maxRank: Math.max(...sorted.map((v) => outcomeRank(v.outcome))),
+      advs,
+      products,
+      visits: sorted,
+      orders: ordersOf(sorted),
+    });
+  }
+  return out;
+}
+
+/** Funil por sessão: quantas sessões atingiram cada etapa. */
+export interface Funnel {
+  sessions: number;
+  clicked: number;
+  reachedProduct: number;
+  addToCart: number;
+  checkout: number;
+  purchases: number;
+  revenue: number;
+  currency: string | null;
+  clickRate: number;
+  addToCartRate: number;
+  checkoutRate: number;
+  /** Conversão da sessão em compra (%). */
+  purchaseRate: number;
+  revenuePerSession: number;
+  avgOrderValue: number;
+}
+
+function reachedRank(s: SessionAgg, outcome: Outcome) {
+  return s.maxRank >= outcomeRank(outcome);
+}
+
+export function funnelOf(sessions: SessionAgg[], currencyHint?: string | null): Funnel {
+  let clicked = 0;
+  let reachedProduct = 0;
+  let addToCart = 0;
+  let checkout = 0;
+  const orders: Order[] = [];
+  for (const s of sessions) {
+    if (s.products.size > 0 || reachedRank(s, "adv_to_product")) clicked++;
+    if (s.products.size > 0) reachedProduct++;
+    if (reachedRank(s, "add_to_cart")) addToCart++;
+    if (reachedRank(s, "checkout")) checkout++;
+    orders.push(...s.orders);
+  }
+  const currency = currencyHint ?? primaryCurrency(orders);
+  const revenue = revenueOf(orders, currency);
+  const n = sessions.length;
+  return {
+    sessions: n,
+    clicked,
+    reachedProduct,
+    addToCart,
+    checkout,
+    purchases: orders.length,
+    revenue,
+    currency,
+    clickRate: pct(clicked, n),
+    addToCartRate: pct(addToCart, n),
+    checkoutRate: pct(checkout, n),
+    purchaseRate: pct(orders.length, n),
+    revenuePerSession: n > 0 ? Math.round((revenue / n) * 100) / 100 : 0,
+    avgOrderValue: orders.length > 0 ? Math.round((revenue / orders.length) * 100) / 100 : 0,
+  };
+}
+
+// ─── Jornada ADV → Produto → Carrinho → Compra ──────────────────────────────
 
 export interface JourneyProduct {
   path: string;
   sessions: number;
   addToCart: number;
   checkout: number;
+  purchases: number;
 }
 
 export interface JourneyRow {
@@ -260,63 +417,71 @@ export interface JourneyRow {
   reachedProduct: number;
   addToCart: number;
   checkout: number;
+  purchases: number;
+  revenue: number;
+  currency: string | null;
   products: JourneyProduct[];
 }
 
 export function journeyReport(visits: VisitRow[]): JourneyRow[] {
-  const rows = new Map<string, JourneyRow>();
-  const productStats = new Map<string, Map<string, JourneyProduct>>();
-
-  const row = (shop: string, advPath: string | null): JourneyRow => {
-    const key = `${shop}\u0000${advPath ?? ""}`;
-    let r = rows.get(key);
-    if (!r) {
-      r = { shop, advPath, advTitle: "", entered: 0, clicked: 0, reachedProduct: 0, addToCart: 0, checkout: 0, products: [] };
-      rows.set(key, r);
-      productStats.set(key, new Map());
-    }
-    return r;
-  };
-
-  for (const sessionVisits of groupBy(visits, (v) => `${v.shop}\u0000${v.sessionId}`).values()) {
-    const shop = sessionVisits[0].shop;
-    const advPaths = new Set(sessionVisits.filter((v) => v.pageType === "adv").map((v) => v.path));
-    const orphan = sessionVisits.some((v) => v.pageType !== "adv" && (!v.entryAdv || !advPaths.has(v.entryAdv)));
-    const targets: (string | null)[] = [...advPaths];
-    if (orphan && advPaths.size === 0) targets.push(null);
-
+  const groups = new Map<string, { shop: string; advPath: string | null; sessions: SessionAgg[] }>();
+  for (const s of sessionsOf(visits)) {
+    const targets: (string | null)[] = s.advs.size > 0 ? [...s.advs] : [null];
     for (const advPath of targets) {
-      const related = sessionVisits.filter((v) =>
+      const key = `${s.shop}\u0000${advPath ?? ""}`;
+      const g = groups.get(key) ?? { shop: s.shop, advPath, sessions: [] };
+      // Para um ADV específico, considera só as visitas ligadas a ele.
+      const related =
         advPath === null
-          ? v.pageType !== "adv"
-          : (v.pageType === "adv" && v.path === advPath) || (v.pageType !== "adv" && v.entryAdv === advPath),
-      );
-      const products = related.filter((v) => v.pageType === "product");
-      const maxRank = Math.max(...related.map((v) => outcomeRank(v.outcome)));
-      const advClicked = related.some((v) => v.pageType === "adv" && outcomeRank(v.outcome) >= outcomeRank("adv_to_product"));
+          ? s
+          : {
+              ...s,
+              visits: s.visits.filter((v) => (v.pageType === "adv" ? v.path === advPath : v.entryAdv === advPath)),
+            };
+      if (advPath !== null) {
+        related.maxRank = Math.max(0, ...related.visits.map((v) => outcomeRank(v.outcome)));
+        related.products = new Set(related.visits.filter((v) => v.pageType === "product").map((v) => v.path));
+        related.orders = ordersOf(related.visits);
+      }
+      g.sessions.push(related);
+      groups.set(key, g);
+    }
+  }
 
-      const r = row(shop, advPath);
-      if (!r.advTitle && advPath) r.advTitle = related.find((v) => v.pageType === "adv" && v.pageTitle)?.pageTitle ?? "";
-      r.entered++;
-      if (advClicked || products.length > 0) r.clicked++;
-      if (products.length > 0) r.reachedProduct++;
-      if (maxRank >= outcomeRank("add_to_cart")) r.addToCart++;
-      if (maxRank >= outcomeRank("checkout")) r.checkout++;
-
-      const stats = productStats.get(`${shop}\u0000${advPath ?? ""}`)!;
-      // Conversão posterior (carrinho/checkout) é creditada aos produtos vistos na sessão.
-      for (const productPath of new Set(products.map((p) => p.path))) {
-        const p = stats.get(productPath) ?? { path: productPath, sessions: 0, addToCart: 0, checkout: 0 };
+  const rows: JourneyRow[] = [];
+  for (const g of groups.values()) {
+    const f = funnelOf(g.sessions);
+    const productMap = new Map<string, JourneyProduct>();
+    for (const s of g.sessions) {
+      // Conversão posterior é creditada aos produtos vistos na sessão.
+      for (const path of s.products) {
+        const p = productMap.get(path) ?? { path, sessions: 0, addToCart: 0, checkout: 0, purchases: 0 };
         p.sessions++;
-        if (maxRank >= outcomeRank("add_to_cart")) p.addToCart++;
-        if (maxRank >= outcomeRank("checkout")) p.checkout++;
-        stats.set(productPath, p);
+        if (reachedRank(s, "add_to_cart")) p.addToCart++;
+        if (reachedRank(s, "checkout")) p.checkout++;
+        if (s.orders.length > 0) p.purchases++;
+        productMap.set(path, p);
       }
     }
+    const advTitle =
+      g.advPath === null
+        ? ""
+        : (g.sessions.flatMap((s) => s.visits).find((v) => v.pageType === "adv" && v.path === g.advPath && v.pageTitle)
+            ?.pageTitle ?? "");
+    rows.push({
+      shop: g.shop,
+      advPath: g.advPath,
+      advTitle,
+      entered: f.sessions,
+      clicked: f.clicked,
+      reachedProduct: f.reachedProduct,
+      addToCart: f.addToCart,
+      checkout: f.checkout,
+      purchases: f.purchases,
+      revenue: f.revenue,
+      currency: f.currency,
+      products: [...productMap.values()].sort((a, b) => b.sessions - a.sessions).slice(0, 20),
+    });
   }
-
-  for (const [key, r] of rows) {
-    r.products = [...(productStats.get(key)?.values() ?? [])].sort((a, b) => b.sessions - a.sessions).slice(0, 20);
-  }
-  return [...rows.values()].sort((a, b) => b.entered - a.entered);
+  return rows.sort((a, b) => b.entered - a.entered);
 }

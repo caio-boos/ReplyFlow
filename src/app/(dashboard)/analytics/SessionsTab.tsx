@@ -13,6 +13,7 @@ import {
   TruncatedNote,
   TypeBadge,
   useDuration,
+  useMoney,
 } from "./ui";
 
 export interface VisitsResponse {
@@ -26,6 +27,7 @@ export interface VisitsResponse {
 const ACTION_STYLES: Record<string, string> = {
   add_to_cart: "text-emerald-300",
   checkout: "text-amber-300",
+  purchase: "text-lime-300",
   adv_to_product: "text-indigo-300",
   step_change: "text-sky-300",
 };
@@ -35,6 +37,7 @@ function VisitDrawer({ visit, onClose }: { visit: VisitRow; onClose: () => void 
   const tc = useT("common");
   const f = useFormat();
   const dur = useDuration();
+  const money = useMoney();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -62,6 +65,9 @@ function VisitDrawer({ visit, onClose }: { visit: VisitRow; onClose: () => void 
     [t("drawer.entryAdv"), visit.entryAdv || "—"],
     [t("drawer.referrer"), visit.referrer || "—"],
     [t("drawer.session"), <span key="s" className="font-mono">{visit.sessionId.slice(0, 12)}…</span>],
+    ...(visit.orderId || visit.revenue > 0
+      ? ([[t("drawer.order"), `${visit.orderId ?? "—"} · ${money(visit.revenue, visit.currency)}`]] as [string, React.ReactNode][])
+      : []),
   ];
 
   return (

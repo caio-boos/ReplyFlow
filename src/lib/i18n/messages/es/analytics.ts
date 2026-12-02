@@ -10,6 +10,7 @@ const analytics: Messages["analytics"] = {
     minutes: "{m}min {s}s",
   },
   tabs: {
+    report: "Informe",
     pages: "Páginas",
     journey: "Recorrido ADV → Producto → Carrito",
     sessions: "Sesiones recientes (Rayos X)",
@@ -18,11 +19,13 @@ const analytics: Messages["analytics"] = {
     adv: "ADV",
     product: "PRODUCTO",
     cart: "CARRITO",
+    checkout: "CHECKOUT",
   },
   pageTypeNames: {
     adv: "Advertorial",
     product: "Producto",
     cart: "Carrito",
+    checkout: "Checkout",
   },
   outcomes: {
     reading: "Leyendo",
@@ -30,6 +33,7 @@ const analytics: Messages["analytics"] = {
     adv_to_product: "Fue al producto",
     add_to_cart: "Añadió al carrito",
     checkout: "Checkout",
+    purchase: "Compró",
   },
   devices: {
     mobile: "Móvil",
@@ -43,6 +47,7 @@ const analytics: Messages["analytics"] = {
     browser: "Navegador",
   },
   actionTypes: {
+    purchase: "Compra",
     adv_to_product: "Clic hacia el producto",
     add_to_cart: "Añadir al carrito",
     checkout: "Checkout",
@@ -77,7 +82,14 @@ const analytics: Messages["analytics"] = {
     title: "Instalar el script de seguimiento",
     description:
       "Pega esta etiqueta en el tema de tu tienda Shopify. Funciona con cualquier tema, idioma y app (incluidas apps de bundles), sin otros cambios.",
-    whereTitle: "Dónde pegarlo",
+    step1Title: "1. Script en las páginas (visitas, lectura, carrito)",
+    step2Title: "2. Píxel de compras (checkout y ventas)",
+    pixelDescription: "El checkout de Shopify no carga el tema, así que las ventas se miden con un píxel personalizado. Vincula cada pedido a la misma sesión (advertorial, creativo, UTM).",
+    pixelStep1: "En Shopify, ve a <strong>Configuración → Eventos de clientes</strong>.",
+    pixelStep2: "Haz clic en <strong>Agregar píxel personalizado</strong> y llámalo ReplyFlow.",
+    pixelStep3: "En <strong>Privacidad del cliente</strong>, elige <strong>No obligatorio</strong> para contar todas las compras.",
+    pixelStep4: "Borra el código de ejemplo, pega el código de abajo, haz clic en <strong>Guardar</strong> y luego en <strong>Conectar</strong>.",
+    pixelNote: "Registra la llegada al checkout y los pedidos completados (ID del pedido, total y moneda). No se recopilan datos personales (nombre, email, dirección).",
     whereTheme:
       "<strong>Toda la tienda:</strong> Tienda online → Temas → Editar código → <code>theme.liquid</code>, justo antes del cierre de la etiqueta head.",
     wherePage:
@@ -98,6 +110,8 @@ const analytics: Messages["analytics"] = {
     avgActive: "Tiempo activo medio",
     passRate: "Tasa de paso",
     passRateSub: "ADV → producto · producto → carrito · carrito → checkout",
+    purchases: "Compras",
+    revenue: "Ingresos",
     abandonRate: "Abandono",
   },
   pages: {
@@ -117,6 +131,7 @@ const analytics: Messages["analytics"] = {
       adv: "al producto",
       product: "al carrito",
       cart: "al checkout",
+      checkout: "compraron",
     },
   },
   detail: {
@@ -163,6 +178,7 @@ const analytics: Messages["analytics"] = {
     noAdv: "Directo al producto (sin advertorial)",
     sessions: "{count, plural, one {# sesión} other {# sesiones}}",
     ofPrevious: "{pct}% de la etapa anterior",
+    revenue: "Ingresos: {value} · {perSession} por sesión",
     productsTitle: "Páginas de producto que recibieron este tráfico",
     steps: {
       entered: "Entraron al ADV",
@@ -170,12 +186,14 @@ const analytics: Messages["analytics"] = {
       reachedProduct: "Página de producto",
       addToCart: "Añadir al carrito",
       checkout: "Checkout",
+      purchases: "Compras",
     },
     columns: {
       product: "Producto",
       sessions: "Sesiones",
       addToCart: "Añadir al carrito",
       checkout: "Checkout",
+      purchases: "Compras",
     },
   },
   sessions: {
@@ -208,7 +226,99 @@ const analytics: Messages["analytics"] = {
     blocksTitle: "Bloques leídos (tiempo en cada uno)",
     exitHere: "salió aquí",
     actionsTitle: "Interacciones",
+    order: "Pedido",
     noActions: "No se registraron interacciones.",
+  },
+  export: {
+    csv: "Exportar CSV",
+    raw: "Exportar visitas (CSV)",
+  },
+  report: {
+    kpis: {
+      sessions: "Sesiones",
+      visitsSub: "{count, plural, one {# visita de página} other {# visitas de página}}",
+      addToCart: "Tasa de carrito",
+      checkout: "Tasa de checkout",
+      purchaseRate: "Conversión en compra",
+      purchasesSub: "{count, plural, one {# pedido} other {# pedidos}}",
+      countSub: "{count, plural, one {# sesión} other {# sesiones}}",
+      revenue: "Ingresos",
+      aov: "Ticket medio",
+      rps: "Ingresos por sesión",
+      reading: "Lectura media",
+      readingSub: "{time} activos de media"
+    },
+    insightsTitle: "Destacados del período",
+    insightsSub: "Análisis automático de lo que funciona y lo que no",
+    noInsights: "Aún no hay datos suficientes para destacados.",
+    insights: {
+      bestAdv: "<strong>{title}</strong> es el mejor advertorial: {metric} de {value}% — {ratio}x la media de los advertoriales ({avg}%), en {sessions} sesiones.",
+      lowSample: "(muestra pequeña — espera al menos {min} sesiones para confirmar)",
+      worstAdv: "<strong>{title}</strong> tiene el peor rendimiento: {metric} de {value}% frente a una media de {avg}% ({sessions} sesiones). Conviene revisarlo o mover el tráfico al mejor.",
+      topRevenueAdv: "<strong>{title}</strong> generó más ingresos: <strong>{revenue}</strong> en {count, plural, one {# pedido} other {# pedidos}}.",
+      bestCreative: "El creativo <strong>{label}</strong> es el que más convierte: {metric} de {value}% (general {avg}%) en {sessions} sesiones.",
+      bestSource: "El tráfico de <strong>{source}</strong> es el que más convierte: {metric} de {value}% (general {avg}%).",
+      device: "Comparativa por dispositivo ({metric}): <strong>móvil {mobile}%</strong> ({mobileSessions} sesiones) vs. <strong>escritorio {desktop}%</strong> ({desktopSessions} sesiones).",
+      weakestStep: "Mayor cuello de botella: solo el <strong>{rate}%</strong> pasa de <strong>{from}</strong> a <strong>{to}</strong>. Es la etapa con más margen de mejora.",
+      topExit: "En <strong>{title}</strong>, el {pct}% de los abandonos ocurre en el bloque “{block}”. Revisa esa sección.",
+      noPurchases: "Aún no hay compras registradas. Instala el píxel de compras (botón Instalar script) para clasificar los advertoriales por ventas reales."
+    },
+    metrics: {
+      purchaseRate: "tasa de compra",
+      checkoutRate: "tasa de checkout",
+      addToCartRate: "tasa de carrito",
+      clickRate: "clic al producto"
+    },
+    steps: {
+      sessions: "Sesiones",
+      clicked: "Clic al producto",
+      reachedProduct: "Página de producto",
+      addToCart: "Añadir al carrito",
+      checkout: "Checkout",
+      purchases: "Compra"
+    },
+    funnelTitle: "Embudo general",
+    funnelSub: "Sesiones que alcanzaron cada etapa",
+    funnelNote: "El porcentaje de la derecha es el paso respecto a la etapa anterior.",
+    dailyTitle: "Evolución diaria",
+    dailySub: "Sesiones y conversiones por día (según la primera visita de la sesión)",
+    revenueTitle: "Ingresos diarios",
+    advChartTitle: "Comparativa de advertoriales",
+    advChartSub: "Tasas de conversión de cada advertorial (top 10 del ranking, según {metric})",
+    advTitle: "Ranking de advertoriales",
+    advSub: "Ordenado por {metric}. Los advertoriales con menos de {min} sesiones van al final (muestra pequeña). Haz clic en una columna para ordenar.",
+    noAdvs: "No hay visitas a advertoriales en este período.",
+    best: "Mejor",
+    lowSample: "muestra pequeña",
+    exitAt: "Más salen en:",
+    productsTitle: "Páginas de producto",
+    productsSub: "Sesiones que vieron cada producto y cuántas compraron",
+    creativesTitle: "Creativos (utm_content)",
+    creativesSub: "Rendimiento de las sesiones por creativo y campaña",
+    sourcesTitle: "Origen del tráfico (navegador interno)",
+    devicesTitle: "Dispositivos",
+    columns: {
+      adv: "Advertorial",
+      name: "Nombre",
+      sessions: "Sesiones",
+      visits: "Visitas",
+      scroll: "Scroll",
+      active: "Activo",
+      ctr: "Al producto",
+      atc: "Carrito",
+      checkout: "Checkout",
+      purchases: "Pedidos",
+      conv: "Conversión",
+      revenue: "Ingresos",
+      rps: "Ingr./sesión"
+    },
+    explain: {
+      title: "Cómo leer este informe",
+      sessions: "Sesión: el recorrido de una persona (advertorial → producto → carrito → checkout). Termina tras 30 minutos sin actividad.",
+      conversion: "Las tasas son por sesión: p. ej., conversión en compra = sesiones con pedido ÷ total de sesiones.",
+      best: "Mejor/peor advertorial: se comparan por la etapa más avanzada con datos (compra, si no checkout, carrito o clic), solo entre advertoriales con al menos {min} sesiones.",
+      attribution: "Atribución: producto, carrito y compra se acreditan al advertorial del que vino la sesión y al primer UTM/creativo de la sesión."
+    }
   },
 };
 

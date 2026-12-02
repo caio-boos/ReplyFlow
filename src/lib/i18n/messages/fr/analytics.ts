@@ -10,6 +10,7 @@ const analytics: Messages["analytics"] = {
     minutes: "{m} min {s} s",
   },
   tabs: {
+    report: "Rapport",
     pages: "Pages",
     journey: "Parcours ADV → Produit → Panier",
     sessions: "Sessions récentes (radiographie)",
@@ -18,11 +19,13 @@ const analytics: Messages["analytics"] = {
     adv: "ADV",
     product: "PRODUIT",
     cart: "PANIER",
+    checkout: "PAIEMENT",
   },
   pageTypeNames: {
     adv: "Publireportage",
     product: "Produit",
     cart: "Panier",
+    checkout: "Checkout",
   },
   outcomes: {
     reading: "En lecture",
@@ -30,6 +33,7 @@ const analytics: Messages["analytics"] = {
     adv_to_product: "Vers le produit",
     add_to_cart: "Ajouté au panier",
     checkout: "Paiement",
+    purchase: "Acheté",
   },
   devices: {
     mobile: "Mobile",
@@ -43,6 +47,7 @@ const analytics: Messages["analytics"] = {
     browser: "Navigateur",
   },
   actionTypes: {
+    purchase: "Achat",
     adv_to_product: "Clic vers le produit",
     add_to_cart: "Ajout au panier",
     checkout: "Paiement",
@@ -77,7 +82,14 @@ const analytics: Messages["analytics"] = {
     title: "Installer le script de suivi",
     description:
       "Collez cette balise dans le thème de votre boutique Shopify. Compatible avec tous les thèmes, langues et apps (y compris les apps de bundles), sans autre modification.",
-    whereTitle: "Où la coller",
+    step1Title: "1. Script sur vos pages (visites, lecture, panier)",
+    step2Title: "2. Pixel d'achats (paiement et ventes)",
+    pixelDescription: "Le checkout Shopify ne charge pas votre thème : les ventes sont donc mesurées par un pixel personnalisé. Il relie chaque commande à la même session (publireportage, créa, UTM).",
+    pixelStep1: "Dans Shopify, allez dans <strong>Paramètres → Événements clients</strong>.",
+    pixelStep2: "Cliquez sur <strong>Ajouter un pixel personnalisé</strong> et nommez-le ReplyFlow.",
+    pixelStep3: "Dans <strong>Confidentialité des clients</strong>, choisissez <strong>Non requis</strong> pour compter tous les achats.",
+    pixelStep4: "Supprimez le code d'exemple, collez le code ci-dessous, cliquez sur <strong>Enregistrer</strong> puis sur <strong>Connecter</strong>.",
+    pixelNote: "Il enregistre l'arrivée au paiement et les commandes finalisées (ID de commande, total et devise). Aucune donnée personnelle (nom, e-mail, adresse) n'est collectée.",
     whereTheme:
       "<strong>Toute la boutique :</strong> Boutique en ligne → Thèmes → Modifier le code → <code>theme.liquid</code>, juste avant la fermeture de la balise head.",
     wherePage:
@@ -98,6 +110,8 @@ const analytics: Messages["analytics"] = {
     avgActive: "Temps actif moyen",
     passRate: "Taux de passage",
     passRateSub: "ADV → produit · produit → panier · panier → paiement",
+    purchases: "Achats",
+    revenue: "Chiffre d'affaires",
     abandonRate: "Abandon",
   },
   pages: {
@@ -117,6 +131,7 @@ const analytics: Messages["analytics"] = {
       adv: "vers le produit",
       product: "ajout au panier",
       cart: "vers le paiement",
+      checkout: "ont acheté",
     },
   },
   detail: {
@@ -163,6 +178,7 @@ const analytics: Messages["analytics"] = {
     noAdv: "Directement au produit (sans publireportage)",
     sessions: "{count, plural, one {# session} other {# sessions}}",
     ofPrevious: "{pct} % de l'étape précédente",
+    revenue: "Chiffre d'affaires : {value} · {perSession} par session",
     productsTitle: "Pages produit ayant reçu ce trafic",
     steps: {
       entered: "Entrés sur l'ADV",
@@ -170,12 +186,14 @@ const analytics: Messages["analytics"] = {
       reachedProduct: "Page produit",
       addToCart: "Ajout au panier",
       checkout: "Paiement",
+      purchases: "Achats",
     },
     columns: {
       product: "Produit",
       sessions: "Sessions",
       addToCart: "Ajout au panier",
       checkout: "Paiement",
+      purchases: "Achats",
     },
   },
   sessions: {
@@ -208,7 +226,99 @@ const analytics: Messages["analytics"] = {
     blocksTitle: "Blocs lus (temps passé sur chacun)",
     exitHere: "parti ici",
     actionsTitle: "Interactions",
+    order: "Commande",
     noActions: "Aucune interaction enregistrée.",
+  },
+  export: {
+    csv: "Exporter en CSV",
+    raw: "Exporter les visites (CSV)",
+  },
+  report: {
+    kpis: {
+      sessions: "Sessions",
+      visitsSub: "{count, plural, one {# visite de page} other {# visites de page}}",
+      addToCart: "Taux d'ajout au panier",
+      checkout: "Taux de paiement",
+      purchaseRate: "Conversion en achat",
+      purchasesSub: "{count, plural, one {# commande} other {# commandes}}",
+      countSub: "{count, plural, one {# session} other {# sessions}}",
+      revenue: "Chiffre d'affaires",
+      aov: "Panier moyen",
+      rps: "CA par session",
+      reading: "Lecture moyenne",
+      readingSub: "{time} actifs en moyenne"
+    },
+    insightsTitle: "Points clés de la période",
+    insightsSub: "Analyse automatique de ce qui fonctionne et de ce qui ne fonctionne pas",
+    noInsights: "Pas encore assez de données pour des points clés.",
+    insights: {
+      bestAdv: "<strong>{title}</strong> est le meilleur publireportage : {metric} de {value} % — {ratio}x la moyenne des publireportages ({avg} %), sur {sessions} sessions.",
+      lowSample: "(petit échantillon — attendez au moins {min} sessions pour confirmer)",
+      worstAdv: "<strong>{title}</strong> a les moins bonnes performances : {metric} de {value} % contre une moyenne de {avg} % ({sessions} sessions). À revoir, ou basculez le trafic vers le meilleur.",
+      topRevenueAdv: "<strong>{title}</strong> a généré le plus de chiffre d'affaires : <strong>{revenue}</strong> pour {count, plural, one {# commande} other {# commandes}}.",
+      bestCreative: "La créa <strong>{label}</strong> convertit le mieux : {metric} de {value} % (global {avg} %) sur {sessions} sessions.",
+      bestSource: "Le trafic de <strong>{source}</strong> convertit le mieux : {metric} de {value} % (global {avg} %).",
+      device: "Comparaison par appareil ({metric}) : <strong>mobile {mobile} %</strong> ({mobileSessions} sessions) contre <strong>ordinateur {desktop} %</strong> ({desktopSessions} sessions).",
+      weakestStep: "Principal goulot d'étranglement : seuls <strong>{rate} %</strong> passent de <strong>{from}</strong> à <strong>{to}</strong>. C'est l'étape avec le plus de marge de progression.",
+      topExit: "Sur <strong>{title}</strong>, {pct} % des abandons ont lieu au bloc « {block} ». Revoyez cette section.",
+      noPurchases: "Aucun achat enregistré pour l'instant. Installez le pixel d'achats (bouton Installer le script) pour classer les publireportages par ventes réelles."
+    },
+    metrics: {
+      purchaseRate: "taux d'achat",
+      checkoutRate: "taux de paiement",
+      addToCartRate: "taux d'ajout au panier",
+      clickRate: "clic vers le produit"
+    },
+    steps: {
+      sessions: "Sessions",
+      clicked: "Clic vers le produit",
+      reachedProduct: "Page produit",
+      addToCart: "Ajout au panier",
+      checkout: "Paiement",
+      purchases: "Achat"
+    },
+    funnelTitle: "Entonnoir global",
+    funnelSub: "Sessions ayant atteint chaque étape",
+    funnelNote: "Le pourcentage à droite est le passage depuis l'étape précédente.",
+    dailyTitle: "Évolution quotidienne",
+    dailySub: "Sessions et conversions par jour (selon la première visite de la session)",
+    revenueTitle: "Chiffre d'affaires quotidien",
+    advChartTitle: "Comparatif des publireportages",
+    advChartSub: "Taux de conversion de chaque publireportage (top 10 du classement, selon le {metric})",
+    advTitle: "Classement des publireportages",
+    advSub: "Trié par {metric}. Les publireportages avec moins de {min} sessions sont en fin de liste (petit échantillon). Cliquez sur une colonne pour trier.",
+    noAdvs: "Aucune visite de publireportage sur cette période.",
+    best: "Meilleur",
+    lowSample: "petit échantillon",
+    exitAt: "Quittent surtout à :",
+    productsTitle: "Pages produit",
+    productsSub: "Sessions ayant vu chaque produit et combien ont acheté",
+    creativesTitle: "Créas (utm_content)",
+    creativesSub: "Performance des sessions par créa et campagne",
+    sourcesTitle: "Source du trafic (navigateur intégré)",
+    devicesTitle: "Appareils",
+    columns: {
+      adv: "Publireportage",
+      name: "Nom",
+      sessions: "Sessions",
+      visits: "Visites",
+      scroll: "Défil.",
+      active: "Actif",
+      ctr: "Vers produit",
+      atc: "Panier",
+      checkout: "Paiement",
+      purchases: "Commandes",
+      conv: "Conversion",
+      revenue: "CA",
+      rps: "CA/session"
+    },
+    explain: {
+      title: "Comment lire ce rapport",
+      sessions: "Session : le parcours d'une personne (publireportage → produit → panier → paiement). Elle se termine après 30 minutes d'inactivité.",
+      conversion: "Les taux sont par session : ex. conversion en achat = sessions avec commande ÷ total des sessions.",
+      best: "Meilleur/pire publireportage : comparés sur l'étape la plus avancée disposant de données (achat, sinon paiement, panier ou clic), uniquement parmi ceux ayant au moins {min} sessions.",
+      attribution: "Attribution : produit, panier et achat sont attribués au publireportage d'où vient la session et au premier UTM/créa de la session."
+    }
   },
 };
 

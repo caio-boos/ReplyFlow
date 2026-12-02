@@ -9,10 +9,11 @@ import InstallModal from "./InstallModal";
 import JourneyTab, { type JourneyResponse } from "./JourneyTab";
 import PageDetailView, { type PageDetailResponse } from "./PageDetailView";
 import PagesTab, { type PagesResponse } from "./PagesTab";
+import ReportTab, { type ReportResponse } from "./ReportTab";
 import SessionsTab, { type VisitsResponse } from "./SessionsTab";
 import { toQuery, useFetch, type Filters } from "./ui";
 
-type Tab = "pages" | "journey" | "sessions";
+type Tab = "report" | "pages" | "journey" | "sessions";
 
 interface Selected {
   shop: string;
@@ -26,7 +27,7 @@ export default function AnalyticsClient() {
   const t = useT("analytics");
   const tc = useT("common");
   const { selectedAccountId } = useStoreContext();
-  const [tab, setTab] = useState<Tab>("pages");
+  const [tab, setTab] = useState<Tab>("report");
   const [installOpen, setInstallOpen] = useState(false);
   const [selectedPage, setSelectedPage] = useState<Selected | null>(null);
   const [visitsPage, setVisitsPage] = useState(1);
@@ -79,6 +80,10 @@ export default function AnalyticsClient() {
   const detail = useFetch<PageDetailResponse>(
     tab === "pages" && detailQuery ? `/api/analytics/page-detail?${detailQuery}` : null,
   );
+  const tz = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", []);
+  const report = useFetch<ReportResponse>(
+    tab === "report" ? `/api/analytics/report?${query}&tz=${encodeURIComponent(tz)}` : null,
+  );
   const journey = useFetch<JourneyResponse>(tab === "journey" ? `/api/analytics/journey?${query}` : null);
   const visits = useFetch<VisitsResponse>(
     tab === "sessions" ? `/api/analytics/visits?${query}&page=${visitsPage}&pageSize=25` : null,
@@ -101,9 +106,9 @@ export default function AnalyticsClient() {
     if (next !== "sessions" && local.path) update({ path: "", shop: "" });
   }
 
-  const tabs: Tab[] = ["pages", "journey", "sessions"];
+  const tabs: Tab[] = ["report", "pages", "journey", "sessions"];
   const active =
-    tab === "journey" ? journey : tab === "sessions" ? visits : selected ? detail : pages;
+    tab === "report" ? report : tab === "journey" ? journey : tab === "sessions" ? visits : selected ? detail : pages;
 
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
@@ -171,6 +176,16 @@ export default function AnalyticsClient() {
             onInstall={() => setInstallOpen(true)}
           />
         ))}
+
+      {tab === "report" && (
+        <ReportTab
+          data={report.data}
+          loading={report.loading}
+          error={report.error}
+          onRetry={report.reload}
+          exportUrl={`/api/analytics/export?${query}`}
+        />
+      )}
 
       {tab === "journey" && (
         <JourneyTab data={journey.data} loading={journey.loading} error={journey.error} onRetry={journey.reload} />

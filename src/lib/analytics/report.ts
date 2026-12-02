@@ -70,9 +70,12 @@ export function parseFilters(params: URLSearchParams): AnalyticsFilters {
 /** Campos leves (sem trilhas) para relatórios agregados. */
 export const SUMMARY_FIELDS = [
   "visitId", "sessionId", "shop", "accountId", "pageType", "path", "pageTitle",
-  "device", "inAppBrowser", "utmCampaign", "utmContent", "entryAdv", "outcome",
-  "maxScroll", "activeSec", "createdAt",
+  "device", "inAppBrowser", "utmSource", "utmCampaign", "utmContent", "entryAdv", "outcome",
+  "maxScroll", "activeSec", "createdAt", "orderId", "revenue", "currency",
 ];
+
+/** Relatório consolidado: resumo + último bloco (para "onde mais saem"). */
+export const REPORT_FIELDS = [...SUMMARY_FIELDS, "lastBlock"];
 
 /** Tudo menos a trilha de ações — usado no detalhe da página. */
 export const DETAIL_FIELDS = [

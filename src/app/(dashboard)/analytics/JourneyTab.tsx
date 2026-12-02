@@ -2,15 +2,15 @@
 
 import { useFormat, useT } from "@/lib/i18n/client";
 import type { JourneyRow } from "@/lib/analytics/aggregate";
-import { Card, EmptyState, ErrorState, Skeleton, TruncatedNote } from "./ui";
+import { Card, CsvButton, EmptyState, ErrorState, Skeleton, TruncatedNote, dateStamp, downloadCsv, useCsvFormat, useMoney } from "./ui";
 
 export interface JourneyResponse {
   journeys: JourneyRow[];
   truncated: boolean;
 }
 
-const STEPS = ["entered", "clicked", "reachedProduct", "addToCart", "checkout"] as const;
-const STEP_COLORS = ["bg-violet-500", "bg-indigo-500", "bg-sky-500", "bg-emerald-500", "bg-amber-500"];
+const STEPS = ["entered", "clicked", "reachedProduct", "addToCart", "checkout", "purchases"] as const;
+const STEP_COLORS = ["bg-violet-500", "bg-indigo-500", "bg-sky-500", "bg-emerald-500", "bg-amber-500", "bg-lime-500"];
 
 function pct(part: number, total: number) {
   return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
@@ -19,6 +19,7 @@ function pct(part: number, total: number) {
 function JourneyCard({ row }: { row: JourneyRow }) {
   const t = useT("analytics");
   const f = useFormat();
+  const money = useMoney();
   const base = row.entered;
 
   return (
@@ -36,7 +37,7 @@ function JourneyCard({ row }: { row: JourneyRow }) {
       }
     >
       <div className="p-5 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
           {STEPS.map((step, i) => {
             const value = row[step];
             const prev = i === 0 ? value : row[STEPS[i - 1]];
@@ -58,6 +59,12 @@ function JourneyCard({ row }: { row: JourneyRow }) {
           })}
         </div>
 
+        {row.revenue > 0 && (
+          <p className="text-xs text-gray-400">
+            {t("journey.revenue", { value: money(row.revenue, row.currency), perSession: money(base > 0 ? row.revenue / base : 0, row.currency) })}
+          </p>
+        )}
+
         {row.products.length > 0 && (
           <div>
             <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-2">
@@ -67,7 +74,7 @@ function JourneyCard({ row }: { row: JourneyRow }) {
               <table className="w-full">
                 <thead>
                   <tr>
-                    {(["product", "sessions", "addToCart", "checkout"] as const).map((c, i) => (
+                    {(["product", "sessions", "addToCart", "checkout", "purchases"] as const).map((c, i) => (
                       <th key={c} className={`px-3 py-1.5 text-[11px] font-medium text-gray-600 uppercase tracking-wider ${i === 0 ? "text-left" : "text-right"}`}>
                         {t(`journey.columns.${c}`)}
                       </th>
@@ -84,6 +91,9 @@ function JourneyCard({ row }: { row: JourneyRow }) {
                       </td>
                       <td className="px-3 py-2 text-xs text-amber-300 text-right tabular-nums">
                         {f.number(p.checkout)} <span className="text-gray-600">({pct(p.checkout, p.sessions)}%)</span>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-lime-300 text-right tabular-nums">
+                        {f.number(p.purchases)} <span className="text-gray-600">({pct(p.purchases, p.sessions)}%)</span>
                       </td>
                     </tr>
                   ))}
@@ -109,6 +119,7 @@ export default function JourneyTab({
   onRetry: () => void;
 }) {
   const t = useT("analytics");
+  const csv = useCsvFormat();
 
   if (error) {
     return (
@@ -126,11 +137,24 @@ export default function JourneyTab({
     );
   }
 
+  function exportCsv() {
+    if (!data) return;
+    downloadCsv(
+      `jornada-${dateStamp()}.csv`,
+      ["shop", "adv_path", "adv_title", "entered", "clicked", "reached_product", "add_to_cart", "checkout", "purchases", "revenue", "currency"],
+      data.journeys.map((j) => [j.shop, j.advPath, j.advTitle, j.entered, j.clicked, j.reachedProduct, j.addToCart, j.checkout, j.purchases, j.revenue, j.currency]),
+      csv,
+    );
+  }
+
   return (
     <div className={`space-y-4 transition-opacity ${loading ? "opacity-60" : ""}`}>
-      <div className="flex flex-col gap-1">
-        <p className="text-xs text-gray-500">{t("journey.subtitle")}</p>
-        <TruncatedNote show={data.truncated} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-gray-500">{t("journey.subtitle")}</p>
+          <TruncatedNote show={data.truncated} />
+        </div>
+        {data.journeys.length > 0 && <CsvButton onClick={exportCsv} />}
       </div>
       {data.journeys.length === 0 ? (
         <Card>

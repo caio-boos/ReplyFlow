@@ -6,7 +6,8 @@
 
 export const PAGE_VISITS_COLLECTION = "page_visits";
 
-export const PAGE_TYPES = ["adv", "product", "cart"] as const;
+/** `checkout` = visita ao checkout da Shopify, enviada pelo pixel de eventos de clientes. */
+export const PAGE_TYPES = ["adv", "product", "cart", "checkout"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
 
 export const DEVICES = ["mobile", "desktop"] as const;
@@ -16,7 +17,14 @@ export const IN_APP_BROWSERS = ["facebook", "instagram", "tiktok", "line", "brow
 export type InAppBrowser = (typeof IN_APP_BROWSERS)[number];
 
 /** Em ordem de prioridade — o índice é o rank usado no merge. */
-export const OUTCOMES = ["reading", "abandoned", "adv_to_product", "add_to_cart", "checkout"] as const;
+export const OUTCOMES = [
+  "reading",
+  "abandoned",
+  "adv_to_product",
+  "add_to_cart",
+  "checkout",
+  "purchase",
+] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 export const SCROLL_MILESTONES = [10, 25, 50, 75, 90, 100] as const;
@@ -31,6 +39,8 @@ export const TRACK_EVENTS = [
   "checkout",
   "step_change",
   "page_exit",
+  "checkout_started",
+  "purchase",
 ] as const;
 export type TrackEvent = (typeof TRACK_EVENTS)[number];
 
@@ -39,6 +49,7 @@ export const MAX_BLOCKS = 80;
 export const MAX_ACTIONS = 40;
 /** Teto de segurança para tempos (24h). */
 const MAX_SECONDS = 86_400;
+const MAX_REVENUE = 10_000_000;
 
 export interface VisitAction {
   /** Segundos desde a entrada na página. */
@@ -78,6 +89,11 @@ export interface VisitPayload extends Reached {
   actions: VisitAction[];
   activeSec: number;
   totalSec: number;
+  /** Pedido gerado (apenas visitas de checkout concluídas). */
+  orderId: string | null;
+  /** Valor total do pedido na moeda `currency`. */
+  revenue: number;
+  currency: string | null;
 }
 
 /** Estado da visita sem os metadados de servidor. */
@@ -251,8 +267,17 @@ export function sanitizePayload(raw: unknown): SanitizeResult {
       actions: sanitizeActions(r.actions),
       activeSec: int(r.active_sec, 0, MAX_SECONDS),
       totalSec: int(r.total_sec, 0, MAX_SECONDS),
+      orderId: optStr(r.order_id, 64),
+      revenue: money(r.revenue),
+      currency: typeof r.currency === "string" && /^[A-Za-z]{3}$/.test(r.currency) ? r.currency.toUpperCase() : null,
     },
   };
+}
+
+function money(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.round(Math.min(n, MAX_REVENUE) * 100) / 100;
 }
 
 // ─── Merge (upsert por visitId) ──────────────────────────────────────────────
@@ -326,6 +351,9 @@ export function mergeVisit(existing: StoredVisit, incoming: VisitPayload): Store
     blockTimes,
     actions:
       incoming.actions.length >= existing.actions.length ? incoming.actions : existing.actions,
+    orderId: existing.orderId ?? incoming.orderId,
+    revenue: Math.max(existing.revenue, incoming.revenue),
+    currency: existing.currency ?? incoming.currency,
   };
 }
 
@@ -374,5 +402,8 @@ export function storedFromData(data: Record<string, unknown>): StoredVisit {
     actions: Array.isArray(data.actions) ? (data.actions as VisitAction[]) : [],
     activeSec: asNum(data.activeSec),
     totalSec: asNum(data.totalSec),
+    orderId: asOpt(data.orderId),
+    revenue: asNum(data.revenue),
+    currency: asOpt(data.currency),
   };
 }

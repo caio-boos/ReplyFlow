@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useT } from "@/lib/i18n/client";
+import { useFormat, useLocale, useT } from "@/lib/i18n/client";
+import { toCsv, type CsvCell, type CsvOptions } from "@/lib/analytics/csv";
 import type { InAppBrowser, Outcome, PageType } from "@/lib/analytics/visits";
 
 export type Period = "today" | "7d" | "30d" | "custom";
@@ -110,6 +111,56 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse bg-white/5 rounded-lg ${className}`} />;
 }
 
+/** Valor monetário; sem moeda conhecida mostra só o número. */
+export function useMoney() {
+  const f = useFormat();
+  return (value: number, currency: string | null | undefined) => {
+    if (!currency) return f.number(value, { maximumFractionDigits: 2 });
+    try {
+      return f.number(value, { style: "currency", currency, maximumFractionDigits: value >= 1000 ? 0 : 2 });
+    } catch {
+      return `${f.number(value, { maximumFractionDigits: 2 })} ${currency}`;
+    }
+  };
+}
+
+/** Separador e decimal no padrão do Excel do idioma atual. */
+export function useCsvFormat(): CsvOptions {
+  const locale = useLocale();
+  return locale === "en" ? { sep: ",", decimal: "." } : { sep: ";", decimal: "," };
+}
+
+export function downloadCsv(filename: string, headers: string[], rows: CsvCell[][], options: CsvOptions) {
+  const blob = new Blob([toCsv(headers, rows, options)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function CsvButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  const t = useT("analytics");
+  return (
+    <button
+      onClick={onClick}
+      className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-gray-400 hover:text-gray-100 bg-gray-800/60 hover:bg-gray-800 border border-white/8 rounded-lg transition-all"
+    >
+      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+      </svg>
+      {label ?? t("export.csv")}
+    </button>
+  );
+}
+
+export function dateStamp() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 export function Card({
   title,
   subtitle,
@@ -180,6 +231,7 @@ const TYPE_STYLES: Record<PageType, string> = {
   adv: "bg-violet-500/10 text-violet-300 border-violet-500/20",
   product: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
   cart: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+  checkout: "bg-sky-500/10 text-sky-300 border-sky-500/20",
 };
 
 export function TypeBadge({ type }: { type: PageType }) {
@@ -197,6 +249,7 @@ const OUTCOME_STYLES: Record<Outcome, string> = {
   adv_to_product: "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
   add_to_cart: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
   checkout: "bg-amber-500/10 text-amber-300 border-amber-500/20",
+  purchase: "bg-lime-500/15 text-lime-300 border-lime-500/30",
 };
 
 export function OutcomeBadge({ outcome }: { outcome: Outcome }) {
