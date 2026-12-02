@@ -14,6 +14,7 @@ import compose from "./compose";
 import marketing from "./marketing";
 import tools from "./tools";
 import analytics from "./analytics";
+import notebook from "./notebook";
 
 export const fr: Messages = {
   common,
@@ -31,4 +32,5 @@ export const fr: Messages = {
   marketing,
   tools,
   analytics,
+  notebook,
 };

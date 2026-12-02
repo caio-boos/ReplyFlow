@@ -13,6 +13,7 @@ import compose from "./compose";
 import marketing from "./marketing";
 import tools from "./tools";
 import analytics from "./analytics";
+import notebook from "./notebook";
 
 export const en = {
   common,
@@ -30,6 +31,7 @@ export const en = {
   marketing,
   tools,
   analytics,
+  notebook,
 };
 
 export type Messages = typeof en;

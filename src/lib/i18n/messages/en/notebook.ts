@@ -1,0 +1,36 @@
+const notebook = {
+  title: "Notebook",
+  newNote: "New note",
+  searchPlaceholder: "Search notes…",
+  untitled: "Untitled",
+  loading: "Loading notes…",
+  empty: "No notes yet. Create your first one.",
+  noResults: "No notes found.",
+  noSelection: "Select a note or create a new one.",
+  titlePlaceholder: "Note title",
+  editorPlaceholder: "Start writing… Use [[Note name]] to link another note.",
+  saving: "Saving…",
+  saved: "Saved",
+  saveError: "Could not save. Retrying on the next edit.",
+  lastEdited: "Edited {time} by {email}",
+  closeNote: "Close note",
+  delete: "Delete note",
+  deleteConfirm: {
+    title: "Delete note?",
+    description: "\"{title}\" will be permanently removed. Links to it will stop working.",
+  },
+  backlinks: "Linked mentions",
+  noBacklinks: "No other note links here.",
+  linksUpdated: "Links updated in {count} note(s).",
+  openList: "Notes",
+  api: {
+    invalidBody: "Invalid request body.",
+    titleRequired: "Enter a title for the note.",
+    titleInvalid: "The title cannot contain [ ] | # ^ \\ /",
+    titleTooLong: "The title is too long.",
+    titleTaken: "A note with this title already exists.",
+    contentTooLong: "The note is too long.",
+  },
+};
+
+export default notebook;

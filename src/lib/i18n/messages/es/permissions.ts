@@ -5,6 +5,7 @@ const permissions: Messages["permissions"] = {
   conversas: { label: "Conversaciones", description: "Leer y responder correos de clientes" },
   tasks: { label: "Tareas", description: "Cola de tareas generadas por las conversaciones" },
   annotations: { label: "Notas", description: "Notas de seguimiento vinculadas a conversaciones y tareas" },
+  notebook: { label: "Cuaderno", description: "Notas en Markdown enlazadas entre sí" },
   customers: { label: "Clientes", description: "Base de clientes e historial de pedidos" },
   remarketing: { label: "Remarketing", description: "Campañas y plantillas de remarketing" },
   stats: { label: "Informes", description: "Estadísticas e informes de atención" },

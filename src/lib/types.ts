@@ -272,6 +272,20 @@ export interface AnnotationDoc {
   updatedAt: { seconds: number; nanoseconds: number } | null;
 }
 
+/** Nota do Caderno (Markdown) — compartilhada no workspace. */
+export interface NotebookNoteDoc {
+  id: string;
+  /** Workspace (uid do dono). */
+  ownerUid: string;
+  title: string;
+  content: string;
+  createdBy: string;
+  createdByEmail: string | null;
+  updatedByEmail: string | null;
+  createdAt: { seconds: number; nanoseconds: number } | null;
+  updatedAt: { seconds: number; nanoseconds: number } | null;
+}
+
 export interface TaskDoc {
   id: string;
   emailId: string;

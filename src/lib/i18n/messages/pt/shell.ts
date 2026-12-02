@@ -20,6 +20,7 @@ const shell: Messages["shell"] = {
       watermark: "Remover Marca d'Água",
       videoClone: "Clonar Vídeo com IA",
       members: "Membros",
+      notebook: "Caderno",
     },
     locked: {
       title: "Disponível no plano {plan}",

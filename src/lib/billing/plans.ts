@@ -46,6 +46,7 @@ const CORE_FEATURES: Permission[] = [
   "conversas",
   "tasks",
   "annotations",
+  "notebook",
   "customers",
   "templates",
   "emails",

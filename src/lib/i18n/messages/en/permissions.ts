@@ -3,6 +3,7 @@ const permissions = {
   conversas: { label: "Conversations", description: "Read and reply to customer emails" },
   tasks: { label: "Tasks", description: "Task queue generated from conversations" },
   annotations: { label: "Notes", description: "Follow-up notes linked to conversations and tasks" },
+  notebook: { label: "Notebook", description: "Markdown notes linked to each other" },
   customers: { label: "Customers", description: "Customer base and order history" },
   remarketing: { label: "Remarketing", description: "Remarketing campaigns and templates" },
   stats: { label: "Reports", description: "Support statistics and reports" },
