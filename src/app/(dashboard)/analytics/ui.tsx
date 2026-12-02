@@ -43,7 +43,10 @@ export function toQuery(f: Filters, extra: Record<string, string | number | null
     start = new Date(now.getTime() - 7 * 86_400_000);
   }
 
-  const q = new URLSearchParams({ startDate: start.toISOString(), endDate: end.toISOString() });
+  const q = new URLSearchParams({ startDate: start.toISOString() });
+  // Períodos relativos não enviam endDate: o servidor usa "agora" em cada busca,
+  // senão visitas chegadas depois de abrir a tela ficariam fora do intervalo.
+  if (f.period === "custom") q.set("endDate", end.toISOString());
   const set = (k: string, v: string | number | null | undefined) => {
     if (v !== null && v !== undefined && v !== "") q.set(k, String(v));
   };

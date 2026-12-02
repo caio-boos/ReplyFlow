@@ -24,6 +24,7 @@ type LocalFilters = Omit<Filters, "accountId">;
 
 export default function AnalyticsClient() {
   const t = useT("analytics");
+  const tc = useT("common");
   const { selectedAccountId } = useStoreContext();
   const [tab, setTab] = useState<Tab>("pages");
   const [installOpen, setInstallOpen] = useState(false);
@@ -101,6 +102,8 @@ export default function AnalyticsClient() {
   }
 
   const tabs: Tab[] = ["pages", "journey", "sessions"];
+  const active =
+    tab === "journey" ? journey : tab === "sessions" ? visits : selected ? detail : pages;
 
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-5">
@@ -109,15 +112,27 @@ export default function AnalyticsClient() {
           <h1 className="text-xl font-semibold text-gray-100">{t("title")}</h1>
           <p className="text-gray-500 text-sm mt-0.5">{t("subtitle")}</p>
         </div>
+        <div className="self-start flex items-center gap-2">
+        <button
+          onClick={active.reload}
+          disabled={active.loading}
+          className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-xl text-gray-300 bg-gray-900/60 hover:bg-gray-800 border border-white/8 disabled:opacity-50 transition-all"
+        >
+          <svg className={`w-3.5 h-3.5 ${active.loading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          {tc("actions.refresh")}
+        </button>
         <button
           onClick={() => setInstallOpen(true)}
-          className="self-start flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500/30 shadow-sm shadow-indigo-600/20 transition-all"
+          className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500/30 shadow-sm shadow-indigo-600/20 transition-all"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
           </svg>
           {t("install.button")}
         </button>
+        </div>
       </div>
 
       <FiltersBar filters={filters} onChange={update} />
