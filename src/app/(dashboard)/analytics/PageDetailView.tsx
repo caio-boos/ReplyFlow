@@ -4,15 +4,20 @@ import { Bar as RBar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Toolti
 import { useFormat, useT } from "@/lib/i18n/client";
 import type { PageDetail, SegmentRow, Summary } from "@/lib/analytics/aggregate";
 import type { PageType } from "@/lib/analytics/visits";
+import type { CsvCell } from "@/lib/analytics/csv";
 import { SummaryKpis } from "./PagesTab";
 import {
   Bar,
   Card,
+  CsvButton,
   EmptyState,
   ErrorState,
   Skeleton,
   TruncatedNote,
   TypeBadge,
+  dateStamp,
+  downloadCsv,
+  useCsvFormat,
   useDuration,
 } from "./ui";
 
@@ -109,6 +114,7 @@ export default function PageDetailView({
   onRetry,
   onBack,
   onSessions,
+  exportUrl,
 }: {
   data: PageDetailResponse | null;
   loading: boolean;
@@ -116,10 +122,52 @@ export default function PageDetailView({
   onRetry: () => void;
   onBack: () => void;
   onSessions: () => void;
+  exportUrl: string;
 }) {
   const t = useT("analytics");
   const f = useFormat();
   const dur = useDuration();
+  const csv = useCsvFormat();
+
+  /** Todas as seções da tela num único CSV, separadas por uma linha de título. */
+  function exportReport() {
+    if (!data) return;
+    const s = data.summary;
+    const rows: CsvCell[][] = [];
+    const section = (title: string, headers: string[], body: CsvCell[][]) => {
+      if (rows.length) rows.push([]);
+      rows.push([`# ${title}`]);
+      rows.push(headers);
+      rows.push(...body);
+    };
+    const seg = (r: SegmentRow): CsvCell[] => [r.key, r.visits, r.sessions, r.avgScroll, r.avgActiveSec, r.passRate, r.abandonRate, r.purchases, r.revenue];
+    const segHeaders = ["segment", "visits", "sessions", "avg_scroll", "avg_active_sec", "pass_rate", "abandon_rate", "purchases", "revenue"];
+
+    section("page", ["shop", "path", "title", "page_type"], [[data.shop, data.path, data.title, data.pageType]]);
+    section(
+      "summary",
+      ["visits", "sessions", "avg_scroll", "avg_active_sec", "pass_rate", "checkout_rate", "abandon_rate", "purchases", "revenue", "currency"],
+      [[s.visits, s.sessions, s.avgScroll, s.avgActiveSec, s.passRate, s.checkoutRate, s.abandonRate, s.purchases, s.revenue, s.currency]],
+    );
+    section("outcomes", ["outcome", "visits"], Object.entries(s.outcomes).map(([k, v]) => [k, v]));
+    section("scroll_depth", ["milestone_pct", "visits", "pct"], data.depth.map((d) => [d.milestone, d.count, d.pct]));
+    section(
+      "abandonment_by_block",
+      ["block", "abandons", "pct_of_abandons", "avg_scroll", "avg_sec_in_block"],
+      data.abandonment.map((a) => [a.block, a.count, a.pct, a.avgScroll, a.avgBlockSec]),
+    );
+    section("block_retention", ["block", "visits", "retention_pct", "drop_pct"], data.retention.map((r) => [r.block, r.count, r.pct, r.dropPct]));
+    section(
+      "utm",
+      ["utm_content", "utm_campaign", "visits", "sessions", "avg_scroll", "avg_active_sec", "pass_rate", "abandon_rate", "purchases", "revenue"],
+      data.utm.map((u) => [u.utmContent, u.utmCampaign, u.visits, u.sessions, u.avgScroll, u.avgActiveSec, u.passRate, u.abandonRate, u.purchases, u.revenue]),
+    );
+    section("in_app_browser", segHeaders, data.browsers.map(seg));
+    section("device", segHeaders, data.devices.map(seg));
+
+    const slug = data.path.replace(/^\/+/, "").replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 60) || "pagina";
+    downloadCsv(`relatorio-${slug}-${dateStamp()}.csv`, [`# ${data.title || data.path}`], rows, csv);
+  }
 
   const header = (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -146,12 +194,26 @@ export default function PageDetailView({
           </div>
         )}
       </div>
-      <button
-        onClick={onSessions}
-        className="shrink-0 self-start sm:self-auto px-3 py-1.5 text-xs font-medium text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 border border-indigo-500/20 rounded-xl transition-all"
-      >
-        {t("detail.viewSessions")}
-      </button>
+      <div className="shrink-0 self-start sm:self-auto flex flex-wrap items-center gap-2">
+        {data && <CsvButton onClick={exportReport} label={t("detail.exportReport")} />}
+        {data && (
+          <a
+            href={`${exportUrl}&sep=${encodeURIComponent(csv.sep ?? ",")}&decimal=${encodeURIComponent(csv.decimal ?? ".")}`}
+            className="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-gray-400 hover:text-gray-100 bg-gray-800/60 hover:bg-gray-800 border border-white/8 rounded-lg transition-all"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            {t("export.raw")}
+          </a>
+        )}
+        <button
+          onClick={onSessions}
+          className="px-3 py-1.5 text-xs font-medium text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 border border-indigo-500/20 rounded-xl transition-all"
+        >
+          {t("detail.viewSessions")}
+        </button>
+      </div>
     </div>
   );
 

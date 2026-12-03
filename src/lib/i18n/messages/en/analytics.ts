@@ -135,6 +135,7 @@ const analytics = {
   detail: {
     back: "All pages",
     viewSessions: "View sessions of this page",
+    exportReport: "Export report (CSV)",
     reached: "Reached",
     visitsCount: "{count, plural, one {# visit} other {# visits}}",
     noData: "No data for these filters.",

@@ -165,6 +165,7 @@ export default function AnalyticsClient() {
             onRetry={detail.reload}
             onBack={() => setSelectedPage(null)}
             onSessions={sessionsForSelected}
+            exportUrl={`/api/analytics/export?${detailQuery ?? query}`}
           />
         ) : (
           <PagesTab

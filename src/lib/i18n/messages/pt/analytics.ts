@@ -137,6 +137,7 @@ const analytics: Messages["analytics"] = {
   detail: {
     back: "Todas as páginas",
     viewSessions: "Ver sessões desta página",
+    exportReport: "Exportar relatório (CSV)",
     reached: "Atingiram",
     visitsCount: "{count, plural, one {# visita} other {# visitas}}",
     noData: "Sem dados para estes filtros.",
