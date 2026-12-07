@@ -4,6 +4,7 @@ import { resolveShopOwner } from "@/lib/analytics/shops";
 import {
   MAX_PAYLOAD_BYTES,
   PAGE_VISITS_COLLECTION,
+  isBotUserAgent,
   mergeVisit,
   sanitizePayload,
   storedFromData,
@@ -28,6 +29,9 @@ export function OPTIONS() {
 }
 
 export async function POST(req: NextRequest) {
+  // Responde normalmente para não sinalizar o bloqueio, mas não grava nada.
+  if (isBotUserAgent(req.headers.get("user-agent"))) return reply(204);
+
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_PAYLOAD_BYTES) return reply(413, { error: "payload_too_large" });
 

@@ -33,6 +33,8 @@ export interface AnalyticsFilters {
 
 const DAY_MS = 86_400_000;
 const MAX_RANGE_MS = 366 * DAY_MS;
+/** Máximo de fatias por consulta (≈ 1 por dia até 31 dias). */
+const MAX_SLICES = 31;
 
 function parseDate(value: string | null): Date | null {
   if (!value) return null;
@@ -90,6 +92,8 @@ interface LoadOptions {
   cap: number;
   /** Ignora os filtros de tipo/caminho (jornada usa todas as páginas). */
   allPages?: boolean;
+  /** false = só as mais recentes (lista de sessões), sem dividir por dia. */
+  spread?: boolean;
 }
 
 export interface LoadResult {
@@ -125,45 +129,65 @@ export async function loadVisits(
   db: Firestore,
   userId: string,
   filters: AnalyticsFilters,
-  { fields, cap, allPages = false }: LoadOptions,
+  { fields, cap, allPages = false, spread = true }: LoadOptions,
 ): Promise<LoadResult> {
   let accountIds = await getOwnedAccountIds(db, userId);
   if (filters.accountId) accountIds = accountIds.filter((id) => id === filters.accountId);
   if (accountIds.length === 0) return { visits: [], truncated: false };
 
   let truncated = false;
-  const perAccount = await Promise.all(
-    accountIds.map(async (accountId) => {
-      let q: Query = db.collection(PAGE_VISITS_COLLECTION).where("accountId", "==", accountId);
-      if (!allPages && filters.path) q = q.where("path", "==", filters.path);
-      q = q
-        .where("createdAt", ">=", filters.start)
-        .where("createdAt", "<=", filters.end)
-        .orderBy("createdAt", "desc")
-        .limit(cap);
-      if (fields) q = q.select(...fields);
-      const snap = await q.get();
-      if (snap.size >= cap) truncated = true;
-      return snap.docs.map((d) => {
-        const data = d.data();
-        return {
-          ...storedFromData(data),
-          visitId: d.id,
-          accountId: typeof data.accountId === "string" ? data.accountId : null,
-          createdAt: toIso(data.createdAt),
-        } satisfies VisitRow;
-      });
+  const toRow = (d: FirebaseFirestore.QueryDocumentSnapshot): VisitRow => {
+    const data = d.data();
+    return {
+      ...storedFromData(data),
+      visitId: d.id,
+      accountId: typeof data.accountId === "string" ? data.accountId : null,
+      createdAt: toIso(data.createdAt),
+    };
+  };
+
+  // O limite é dividido igualmente entre fatias do período (até 1 por dia).
+  // Assim, se um dia tiver tráfego enorme, ele não "empurra" os demais dias
+  // para fora do resultado — antes só os dias mais recentes apareciam.
+  const startMs = filters.start.getTime();
+  const endMs = filters.end.getTime();
+  const slices = spread ? Math.max(1, Math.min(MAX_SLICES, Math.ceil((endMs - startMs) / DAY_MS))) : 1;
+  const sliceMs = (endMs - startMs) / slices;
+  const sliceCap = Math.ceil(cap / slices);
+
+  const sliceResults = await Promise.all(
+    Array.from({ length: slices }, async (_, i) => {
+      const from = new Date(startMs + i * sliceMs);
+      const to = new Date(i === slices - 1 ? endMs : startMs + (i + 1) * sliceMs);
+      const last = i === slices - 1;
+      const perAccount = await Promise.all(
+        accountIds.map(async (accountId) => {
+          let q: Query = db.collection(PAGE_VISITS_COLLECTION).where("accountId", "==", accountId);
+          if (!allPages && filters.path) q = q.where("path", "==", filters.path);
+          q = q
+            .where("createdAt", ">=", from)
+            .where("createdAt", last ? "<=" : "<", to)
+            .orderBy("createdAt", "desc")
+            .limit(sliceCap);
+          if (fields) q = q.select(...fields);
+          const snap = await q.get();
+          if (snap.size >= sliceCap) truncated = true;
+          return snap.docs.map(toRow);
+        }),
+      );
+      const rows = perAccount.flat().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      if (rows.length > sliceCap) {
+        truncated = true;
+        rows.length = sliceCap;
+      }
+      return rows;
     }),
   );
 
-  const visits = perAccount
+  const visits = sliceResults
     .flat()
     .filter((v) => matches(v, filters, allPages))
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  if (visits.length > cap) {
-    truncated = true;
-    visits.length = cap;
-  }
   return { visits, truncated };
 }
 

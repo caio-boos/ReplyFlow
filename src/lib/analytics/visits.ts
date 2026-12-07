@@ -45,6 +45,13 @@ export const TRACK_EVENTS = [
 export type TrackEvent = (typeof TRACK_EVENTS)[number];
 
 export const MAX_PAYLOAD_BYTES = 32 * 1024;
+
+/** User-Agents de robôs/scanners: eventos deles são descartados na ingestão. */
+const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|prerender|phantomjs|puppeteer|playwright|selenium|scanner|python-requests|curl\//i;
+
+export function isBotUserAgent(ua: string | null | undefined): boolean {
+  return !!ua && BOT_UA.test(ua);
+}
 export const MAX_BLOCKS = 80;
 export const MAX_ACTIONS = 40;
 /** Teto de segurança para tempos (24h). */

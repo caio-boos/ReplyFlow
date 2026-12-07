@@ -18,6 +18,7 @@
   var RANK = { reading: 0, abandoned: 1, adv_to_product: 2, add_to_cart: 3, checkout: 4 };
   var MAX_ACTIONS = 40;
   var MAX_BLOCKS = 80;
+  var BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|prerender|phantomjs|puppeteer|playwright|selenium|preview|scanner|python-requests|curl\//i;
 
   function safe(fn) {
     return function () {
@@ -97,6 +98,11 @@
   })();
   if (!pageType) return;
 
+  // Robôs declarados (navegadores automatizados, crawlers, scanners de link).
+  try {
+    if (navigator.webdriver || BOT_UA.test(navigator.userAgent || "")) return;
+  } catch {}
+
   // ─── Sessão e atribuição ──────────────────────────────────────────────────
   var now = Date.now();
   var sessionId = store(SID_KEY);
@@ -169,7 +175,9 @@
     activeSec: 0,
   };
   var startedAt = now;
-  var lastInteraction = now;
+  // Só começa a contar tempo ativo após a primeira interação real.
+  var lastInteraction = 0;
+  var engaged = false;
   var currentStep = null;
 
   // ─── Blocos ───────────────────────────────────────────────────────────────
@@ -303,6 +311,9 @@
   }
 
   var send = safe(function (event, outcome) {
+    // Nada é enviado antes da primeira interação humana (filtra scanners de link
+    // de e-mail que abrem a página num navegador real, mas nunca interagem).
+    if (!engaged) return;
     store(SID_SEEN_KEY, String(Date.now()));
     var json = JSON.stringify(payload(event, outcome));
     var ok = false;
@@ -354,7 +365,7 @@
   }
 
   var onScroll = safe(function () {
-    lastInteraction = Date.now();
+    if (engaged) lastInteraction = Date.now();
     var pct = scrollPercent();
     if (pct > state.maxScroll) state.maxScroll = pct;
     var hit = false;
@@ -382,16 +393,22 @@
     { passive: true },
   );
 
-  var touch = function () {
+  // Rolagem não conta como interação: pode ser feita por script (robôs).
+  var touch = safe(function (e) {
+    if (e && e.isTrusted === false) return;
     lastInteraction = Date.now();
-  };
-  ["mousemove", "touchstart", "keydown", "wheel", "click"].forEach(function (ev) {
+    if (!engaged) {
+      engaged = true;
+      send("page_enter");
+    }
+  });
+  ["mousemove", "mousedown", "pointerdown", "touchstart", "keydown", "wheel", "click"].forEach(function (ev) {
     window.addEventListener(ev, touch, { passive: true, capture: true });
   });
 
   setInterval(
     safe(function () {
-      if (document.visibilityState !== "visible") return;
+      if (!engaged || document.visibilityState !== "visible") return;
       if (Date.now() - lastInteraction > ACTIVE_WINDOW_MS) return;
       state.activeSec += 1;
       var block = currentBlock();
@@ -534,6 +551,7 @@
   // ─── Entrada / saída ──────────────────────────────────────────────────────
   var lastExitAt = 0;
   function exit() {
+    if (!engaged) return;
     // visibilitychange(hidden) e pagehide costumam disparar juntos na saída.
     if (Date.now() - lastExitAt < 1000) return;
     lastExitAt = Date.now();
@@ -544,12 +562,13 @@
     "visibilitychange",
     safe(function () {
       if (document.visibilityState === "hidden") exit();
-      else lastInteraction = Date.now();
+      else if (engaged) lastInteraction = Date.now();
     }),
   );
   window.addEventListener("pagehide", safe(exit));
 
-  var enter = safe(function () {
+  // Estado inicial (scroll/bloco na carga). O envio só acontece na 1ª interação.
+  var prepare = safe(function () {
     state.maxScroll = scrollPercent();
     for (var i = 0; i < MILESTONES.length; i++) {
       if (state.maxScroll >= MILESTONES[i]) state.reached[MILESTONES[i]] = true;
@@ -557,9 +576,8 @@
     seeBlock(currentBlock());
     var step = stepBlock();
     currentStep = step ? step.id : null;
-    send("page_enter");
   });
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enter);
-  else enter();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", prepare);
+  else prepare();
 })();
