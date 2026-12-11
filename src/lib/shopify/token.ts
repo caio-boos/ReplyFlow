@@ -57,7 +57,7 @@ export async function exchangeShopifyCode(
 ): Promise<ShopifyTokenResponse> {
   const res = await fetch(`https://${shopHost(shop)}/admin/oauth/access_token`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       client_id: clientId,
       client_secret: clientSecret,
@@ -95,7 +95,7 @@ async function refreshToken(accountId: string): Promise<string> {
 
   const res = await fetch(`https://${shopHost(data.shopifyDomain)}/admin/oauth/access_token`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       client_id: data.shopifyClientId,
       client_secret: decrypt(data.encryptedShopifyClientSecret),
