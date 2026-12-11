@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken, ShopifyTokenError } from "@/lib/shopify/token";
 import { getShopifyOrderByNumber, getShopifyOrdersByEmail, formatOrderForAI } from "@/lib/shopify/client";
 import { extractOrderNumbers } from "@/lib/customer/identifier";
 import { getT } from "@/lib/i18n/server";
@@ -26,7 +26,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: t("api.shopifyNotConfigured") }, { status: 400 });
   }
 
-  const token = decrypt(accountData.encryptedShopifyToken);
+  let token: string;
+  try {
+    token = await getShopifyAccessToken(accountId, accountData);
+  } catch (err) {
+    return NextResponse.json({
+      error: t("api.testAuthError", {
+        status: String(err instanceof ShopifyTokenError ? err.status : 500),
+        details: err instanceof Error ? err.message : t("api.testAuthDefault"),
+      }),
+    }, { status: 400 });
+  }
   const domain = accountData.shopifyDomain as string;
 
   // Validate connection first with a lightweight shop ping

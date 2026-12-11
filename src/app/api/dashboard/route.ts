@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Firestore } from "firebase-admin/firestore";
 import { getSession } from "@/lib/auth/session";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import { getPendingReturnOrders, getRefundedOrders } from "@/lib/shopify/client";
 import { getT } from "@/lib/i18n/server";
 
@@ -264,6 +264,7 @@ export async function GET(req: NextRequest) {
       shopifyConnected: !!d.data().encryptedShopifyToken,
       shopifyDomain: (d.data().shopifyDomain as string | null) ?? null,
       encryptedShopifyToken: (d.data().encryptedShopifyToken as string | null) ?? null,
+      raw: d.data(),
     }));
 
   const filteredAccounts =
@@ -370,7 +371,7 @@ export async function GET(req: NextRequest) {
   for (const acc of filteredAccounts) {
     if (!acc.shopifyConnected || !acc.shopifyDomain || !acc.encryptedShopifyToken) continue;
     try {
-      const token = decrypt(acc.encryptedShopifyToken);
+      const token = await getShopifyAccessToken(acc.id, acc.raw);
       const fetched = await getRefundedOrders(acc.shopifyDomain, token, sinceMs ? new Date(sinceMs) : undefined);
       // Keep only refunds actually issued inside the period (the API filters by order update)
       const orders = sinceMs

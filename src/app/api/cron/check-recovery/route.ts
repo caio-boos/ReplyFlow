@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import { getOrderByCheckoutToken } from "@/lib/shopify/client";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
@@ -63,9 +63,9 @@ async function run(req: NextRequest) {
 
     let shopifyToken: string;
     try {
-      shopifyToken = decrypt(accountData.encryptedShopifyToken);
-    } catch {
-      console.error(`check-recovery: failed to decrypt token for account ${accountId}`);
+      shopifyToken = await getShopifyAccessToken(accountId, accountData);
+    } catch (err) {
+      console.error(`check-recovery: failed to get Shopify token for account ${accountId}`, err);
       continue;
     }
 

@@ -3,7 +3,7 @@ import { getT } from "@/lib/i18n/server";
 import { getSession } from "@/lib/auth/session";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getOwnedAccountIds } from "@/lib/auth/owned-accounts";
-import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import {
   getCustomerEmailHistory,
   extractOrderNumbers,
@@ -82,7 +82,7 @@ export async function POST(
   let orderInfo: string | null = null;
   if (accountData.shopifyDomain && accountData.encryptedShopifyToken) {
     try {
-      const shopifyToken = decrypt(accountData.encryptedShopifyToken);
+      const shopifyToken = await getShopifyAccessToken(emailData.accountId, accountData);
       const searchText =
         (emailData.subject ?? "") + " " + (emailData.bodyText ?? "");
       const orderNumbers = extractOrderNumbers(searchText);

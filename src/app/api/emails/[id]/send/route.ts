@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth/session";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { getOwnedAccountIds } from "@/lib/auth/owned-accounts";
 import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import { generateReply, extractFlags, computeCostUsd } from "@/lib/ai/openai";
 import { sendEmail } from "@/lib/email/smtp";
 import { renderEmailHtml } from "@/lib/email/html-template";
@@ -139,7 +140,7 @@ export async function POST(
     );
     if (accountData.shopifyDomain && accountData.encryptedShopifyToken) {
       try {
-        const shopifyToken = decrypt(accountData.encryptedShopifyToken);
+        const shopifyToken = await getShopifyAccessToken(emailData.accountId, accountData);
         const searchText =
           (emailData.subject ?? "") + " " + (emailData.bodyText ?? "");
         const orderNumbers = extractOrderNumbers(searchText);

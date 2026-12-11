@@ -11,6 +11,7 @@ import {
 import { RemarketingTemplateConfig } from "@/lib/types";
 import { sendEmail } from "@/lib/email/smtp";
 import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import { getShopifyProducts } from "@/lib/shopify/client";
 import { getT } from "@/lib/i18n/server";
 
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
     try {
       const products = await getShopifyProducts(
         account.shopifyDomain,
-        decrypt(account.encryptedShopifyToken),
+        await getShopifyAccessToken(accountId, account),
         { maxPages: 1 },
       );
       const withImage = products.filter((p) => p.imageUrl).slice(0, 2);

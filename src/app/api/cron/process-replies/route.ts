@@ -4,6 +4,7 @@ import { generateReply, extractFlags, computeCostUsd } from "@/lib/ai/openai";
 import { sendEmail } from "@/lib/email/smtp";
 import { renderEmailHtml } from "@/lib/email/html-template";
 import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken } from "@/lib/shopify/token";
 import {
   getCustomerEmailHistory,
   extractOrderNumbers,
@@ -182,7 +183,7 @@ export async function POST(req: NextRequest) {
 
       if (accountData.shopifyDomain && accountData.encryptedShopifyToken) {
         try {
-          const shopifyToken = decrypt(accountData.encryptedShopifyToken);
+          const shopifyToken = await getShopifyAccessToken(emailData.accountId, accountData);
           const orderNumbers = extractOrderNumbers(
             (emailData.subject ?? "") + " " + (emailData.bodyText ?? ""),
           );

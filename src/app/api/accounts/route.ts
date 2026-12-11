@@ -55,6 +55,7 @@ export async function GET() {
     const {
       encryptedPassword: _p,
       encryptedShopifyToken: _t,
+      encryptedShopifyRefreshToken: _r,
       encryptedShopifyClientSecret: _s,
       ...safe
     } = data;

@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { encrypt, decrypt } from "@/lib/crypto/encryption";
+import { decrypt } from "@/lib/crypto/encryption";
+import {
+  exchangeShopifyCode,
+  shopifyTokenFields,
+  type ShopifyTokenResponse,
+} from "@/lib/shopify/token";
 import crypto from "crypto";
 
 export async function GET(req: NextRequest) {
@@ -55,29 +60,21 @@ export async function GET(req: NextRequest) {
     .digest("hex");
   if (digest !== hmac) return errorRedirect("invalid_hmac");
 
-  // Exchange code for offline access token
-  const tokenRes = await fetch(`https://${shop}/admin/oauth/access_token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      client_id: clientId,
-      client_secret: clientSecret,
-      code,
-    }),
-  });
+  // Exchange code for an expiring offline access token (+ refresh token)
+  let tokenData: ShopifyTokenResponse;
+  try {
+    tokenData = await exchangeShopifyCode(shop, clientId, clientSecret, code);
+  } catch (err) {
+    console.error("[shopify/callback]", err);
+    return errorRedirect("token_exchange_failed");
+  }
 
-  if (!tokenRes.ok) return errorRedirect("token_exchange_failed");
-
-  const { access_token } = (await tokenRes.json()) as { access_token: string };
-  if (!access_token) return errorRedirect("no_access_token");
-
-  // Persist encrypted token + confirm domain matches what's stored
   await db
     .collection("accounts")
     .doc(accountId)
     .update({
       shopifyDomain: shop,
-      encryptedShopifyToken: encrypt(access_token),
+      ...shopifyTokenFields(tokenData),
     });
 
   return NextResponse.redirect(

@@ -1,5 +1,5 @@
 import { getAdminDb } from "@/lib/firebase/admin";
-import { decrypt } from "@/lib/crypto/encryption";
+import { getShopifyAccessToken, ShopifyTokenError } from "@/lib/shopify/token";
 import { ShopifyApiError } from "@/lib/shopify/client";
 import type { DocumentData } from "firebase-admin/firestore";
 import type { Locale } from "@/lib/i18n/config";
@@ -31,8 +31,11 @@ export async function loadShopifyAccount(
 
   let token: string;
   try {
-    token = decrypt(account.encryptedShopifyToken);
-  } catch {
+    token = await getShopifyAccessToken(accountId, account);
+  } catch (err) {
+    if (err instanceof ShopifyTokenError && err.status === 401) {
+      return { ok: false, status: 400, error: t("api.shopifyForbidden") };
+    }
     return { ok: false, status: 400, error: t("api.invalidToken") };
   }
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/auth/session";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { encrypt } from "@/lib/crypto/encryption";
+import { CLEARED_SHOPIFY_TOKEN_FIELDS } from "@/lib/shopify/token";
 import { FieldValue } from "firebase-admin/firestore";
 import { getT } from "@/lib/i18n/server";
 
@@ -71,7 +72,7 @@ export async function PATCH(
   }
   // Disconnect Shopify: clear token, credentials and domain
   if (body.disconnectShopify === true) {
-    update.encryptedShopifyToken = null;
+    Object.assign(update, CLEARED_SHOPIFY_TOKEN_FIELDS);
     update.encryptedShopifyClientSecret = null;
     update.shopifyClientId = null;
     update.shopifyDomain = null;
