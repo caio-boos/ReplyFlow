@@ -3,7 +3,6 @@ const settings = {
     title: "Settings",
     subtitle: "Manage your account and preferences",
     close: "Close settings",
-    emailAccounts: "Email Accounts",
   },
   appearance: {
     title: "Appearance",
@@ -20,7 +19,6 @@ const settings = {
   stores: {
     title: "Connected stores",
     description: "Manage your Shopify integrations",
-    newAccount: "New account",
     emptyTitle: "No stores connected",
     emptyDescription: "Connect your Shopify store to start using ReplyFlow",
     connectShopify: "Connect Shopify store",

@@ -5,7 +5,6 @@ const settings: Messages["settings"] = {
     title: "Configuración",
     subtitle: "Administra tu cuenta y tus preferencias",
     close: "Cerrar configuración",
-    emailAccounts: "Cuentas de correo",
   },
   appearance: {
     title: "Apariencia",
@@ -22,7 +21,6 @@ const settings: Messages["settings"] = {
   stores: {
     title: "Tiendas conectadas",
     description: "Administra tus integraciones con Shopify",
-    newAccount: "Nueva cuenta",
     emptyTitle: "No hay tiendas conectadas",
     emptyDescription: "Conecta tu tienda Shopify para empezar a usar ReplyFlow",
     connectShopify: "Conectar tienda Shopify",

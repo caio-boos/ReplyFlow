@@ -13,7 +13,6 @@ import {
 import { StoreProvider, useStoreContext, StoreAccount, shopifyStoreId } from "./store-context";
 import { ConfirmProvider } from "./ConfirmDialog";
 import { Toaster } from "sonner";
-import AccountsPanel from "./AccountsPanel";
 import IntegrationsSection from "./IntegrationsSection";
 import NotificationsSection from "./NotificationsSection";
 import type { Permission } from "@/lib/auth/permissions";
@@ -417,6 +416,7 @@ function StoreSelector() {
     loading,
   } = useStoreContext();
   const t = useT("shell");
+  const { isOwner } = useAccess();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -573,6 +573,33 @@ function StoreSelector() {
               )}
             </button>
           ))}
+
+          {isOwner && (
+            <>
+              <div className="h-px bg-white/6 mx-2 my-1" />
+              <Link
+                href="/accounts?new=1"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 text-sm text-[#96BF48] hover:bg-white/5 transition-colors"
+              >
+                <span className="w-7 h-7 rounded-md border border-dashed border-[#96BF48]/40 flex items-center justify-center shrink-0">
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                </span>
+                {t("stores.connect")}
+              </Link>
+              {accounts.length > 0 && (
+                <Link
+                  href="/accounts"
+                  onClick={() => setOpen(false)}
+                  className="block px-3 py-2 text-xs text-gray-500 hover:text-gray-200 hover:bg-white/5 transition-colors"
+                >
+                  {t("stores.manage")}
+                </Link>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>
@@ -596,29 +623,6 @@ function SettingsPanel({
   const { isOwner, permissions } = useAccess();
   const t = useT("settings");
   const tc = useT("common");
-  const [panelView, setPanelView] = useState<"settings" | "accounts">(
-    "settings",
-  );
-  const [accountInitialView, setAccountInitialView] = useState<"list" | "add">(
-    "list",
-  );
-  const [accountInitialEditId, setAccountInitialEditId] = useState<
-    string | null
-  >(null);
-  // Remount AccountsPanel when opening to pick up fresh initialView/editId
-  const [accountsPanelKey, setAccountsPanelKey] = useState(0);
-
-  function openAccounts(view: "list" | "add", editId?: string) {
-    setAccountInitialView(view);
-    setAccountInitialEditId(editId ?? null);
-    setAccountsPanelKey((k) => k + 1);
-    setPanelView("accounts");
-  }
-
-  useEffect(() => {
-    if (!open) setPanelView("settings");
-  }, [open]);
-
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
@@ -662,29 +666,6 @@ function SettingsPanel({
         {/* Header — changes based on which sub-view is active */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/8 shrink-0 bg-gray-900/50 backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            {panelView === "accounts" ? (
-              <button
-                onClick={() => setPanelView("settings")}
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-                <span className="font-semibold text-white">
-                  {t("panel.emailAccounts")}
-                </span>
-              </button>
-            ) : (
               <>
                 <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
                   <svg
@@ -716,7 +697,6 @@ function SettingsPanel({
                   </p>
                 </div>
               </>
-            )}
           </div>
           <button
             onClick={onClose}
@@ -742,13 +722,6 @@ function SettingsPanel({
         {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-3xl mx-auto px-6 py-8 space-y-10">
-            {panelView === "accounts" ? (
-              <AccountsPanel
-                key={accountsPanelKey}
-                initialView={accountInitialView}
-                initialEditId={accountInitialEditId}
-              />
-            ) : (
               <>
                 {/* ── Aparência ── */}
                 <section>
@@ -875,34 +848,13 @@ function SettingsPanel({
 
                 {/* ── Lojas conectadas ── */}
                 <section>
-                  <div className="flex items-center justify-between mb-5">
-                    <div>
-                      <h2 className="text-sm font-semibold text-white">
-                        {t("stores.title")}
-                      </h2>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {t("stores.description")}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => openAccounts("add")}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition-colors"
-                    >
-                      <svg
-                        className="w-3.5 h-3.5"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 4v16m8-8H4"
-                        />
-                      </svg>
-                      {t("stores.newAccount")}
-                    </button>
+                  <div className="mb-5">
+                    <h2 className="text-sm font-semibold text-white">
+                      {t("stores.title")}
+                    </h2>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      {t("stores.description")}
+                    </p>
                   </div>
 
                   <div className="space-y-2.5">
@@ -925,8 +877,9 @@ function SettingsPanel({
                         <p className="text-xs text-gray-600 mb-5">
                           {t("stores.emptyDescription")}
                         </p>
-                        <button
-                          onClick={() => openAccounts("add")}
+                        <Link
+                          href="/accounts?new=1"
+                          onClick={onClose}
                           className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#96BF48] hover:bg-[#85aa3d] text-white text-sm font-semibold rounded-xl transition-colors"
                         >
                           {t("stores.connectShopify")}
@@ -943,7 +896,7 @@ function SettingsPanel({
                               d="M9 5l7 7-7 7"
                             />
                           </svg>
-                        </button>
+                        </Link>
                       </div>
                     ) : (
                       <>
@@ -976,16 +929,18 @@ function SettingsPanel({
                                 {account.email}
                               </p>
                             </div>
-                            <button
-                              onClick={() => openAccounts("list", account.id)}
+                            <Link
+                              href={`/accounts?edit=${encodeURIComponent(account.id)}`}
+                              onClick={onClose}
                               className="px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-all shrink-0"
                             >
                               {tc("actions.manage")}
-                            </button>
+                            </Link>
                           </div>
                         ))}
-                        <button
-                          onClick={() => openAccounts("add")}
+                        <Link
+                          href="/accounts?new=1"
+                          onClick={onClose}
                           className="flex items-center gap-4 p-4 w-full text-left border border-dashed border-white/10 rounded-xl hover:border-[#96BF48]/40 hover:bg-[#96BF48]/5 transition-all group"
                         >
                           <div className="w-14 h-14 rounded-xl bg-[#96BF48]/10 border border-[#96BF48]/20 flex items-center justify-center shrink-0">
@@ -1020,7 +975,7 @@ function SettingsPanel({
                               d="M9 5l7 7-7 7"
                             />
                           </svg>
-                        </button>
+                        </Link>
                       </>
                     )}
                   </div>
@@ -1139,7 +1094,6 @@ function SettingsPanel({
                 </section>
                 )}
               </>
-            )}
           </div>
         </div>
       </div>

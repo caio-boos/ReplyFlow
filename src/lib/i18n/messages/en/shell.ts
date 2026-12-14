@@ -35,6 +35,8 @@ const shell = {
   stores: {
     all: "All stores",
     count: "{count, plural, =0 {No stores} one {# store} other {# stores}}",
+    connect: "Connect store",
+    manage: "Manage stores",
   },
   pagination: {
     label: "Pagination",

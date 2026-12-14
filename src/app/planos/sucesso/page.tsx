@@ -131,7 +131,7 @@ export default async function CheckoutSuccessPage({
 
               <div className="mt-7 flex flex-col gap-3">
                 <Link
-                  href={hasStore ? "/dashboard" : "/accounts"}
+                  href={hasStore ? "/dashboard" : "/accounts?new=1"}
                   className="rounded-xl bg-emerald-500 hover:bg-emerald-400 px-5 py-3 text-sm font-semibold text-center shadow-lg shadow-emerald-500/20 transition-colors"
                 >
                   {hasStore ? t("success.goToDashboard") : t("success.connectStore")}

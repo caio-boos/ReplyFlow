@@ -37,6 +37,8 @@ const shell: Messages["shell"] = {
   stores: {
     all: "Todas as lojas",
     count: "{count, plural, =0 {Nenhuma loja} one {# loja} other {# lojas}}",
+    connect: "Conectar loja",
+    manage: "Gerenciar lojas",
   },
   pagination: {
     label: "Paginação",
