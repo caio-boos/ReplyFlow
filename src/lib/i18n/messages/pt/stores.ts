@@ -46,7 +46,8 @@ const stores: Messages["stores"] = {
       step2: "Clique em <b>Criar app</b> → dê um nome (ex: ReplyFlow) → desmarque <i>Embed app in Shopify admin</i>",
       step3: "Em <b>App URL</b> cole: <code>{url}</code>",
       step4: "Em <b>Access scopes</b> cole exatamente: <code>{scopes}</code>",
-      scopesNote: "<b>Importante:</b> marque também <code>read_all_orders</code> (em <i>Admin API access scopes</i>, clique em <i>Request access</i> para “All orders”). Sem ele a Shopify só devolve os pedidos dos últimos 60 dias e os relatórios de 90 dias/todo o período ficam incompletos.",
+      protectedDataNote: "<b>Obrigatório para o remarketing:</b> em <b>Configurações</b> → <i>Solicitações de acesso</i> → <b>Acesso a dados protegidos de clientes</b>, clique em <i>Gerenciar</i>, marque <i>Dados protegidos de clientes</i> e os campos <b>Nome</b> e <b>E-mail</b> (opcional: Telefone e Endereço) e salve. Sem isso a Shopify bloqueia a leitura dos carrinhos abandonados e nenhum e-mail de remarketing é enviado.",
+      scopesNote: "<b>Importante:</b> na mesma seção <i>Solicitações de acesso</i>, clique em <i>Solicitar acesso</i> em <b>Ler todos os pedidos</b> (não é um escopo para colar no passo 4). Sem ele a Shopify só devolve os pedidos dos últimos 60 dias e os relatórios de 90 dias/todo o período ficam incompletos.",
       step5: "Em <b>Settings</b> copie o <i>Client ID</i> e <i>Client secret</i> e cole nos campos abaixo",
       step6: "Salve a conta e clique em <b>Conectar Shopify</b> para autorizar",
     },
@@ -144,7 +145,7 @@ const stores: Messages["stores"] = {
     shopifyNotConfigured: "Esta conta não tem Shopify configurado",
     invalidToken: "Token Shopify inválido — reconecte a loja",
     shopifyForbidden:
-      "O app não tem permissão para ler esses dados na Shopify. Vá em Contas, clique em reconectar a loja e aceite as permissões (read_orders, read_all_orders, read_customers, read_products).",
+      "O app não tem permissão para ler esses dados na Shopify. Vá em Contas, clique em reconectar a loja e aceite as permissões (read_orders, read_customers, read_products).",
     shopifyRateLimited: "A Shopify limitou as requisições. Tente novamente em instantes.",
     shopifyApiError: "Erro na API da Shopify ({status}).",
     orderNotFound: "Pedido não encontrado na Shopify para essa busca.",

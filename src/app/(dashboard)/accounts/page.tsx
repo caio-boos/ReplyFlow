@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import type { RichTags } from "@/lib/i18n/rich";
-import { SHOPIFY_SCOPES_STRING } from "@/lib/shopify/scopes";
+import { SHOPIFY_CONFIG_SCOPES_STRING } from "@/lib/shopify/scopes";
 
 function ShopifyParamsReader({
   onMessage,
@@ -509,12 +509,15 @@ function AccountForm({
                   <span>
                     {t.rich(`form.shopifyGuide.${step}`, SHOPIFY_GUIDE_TAGS, {
                       url: `${typeof window !== "undefined" ? window.location.origin : ""}/api/shopify/callback`,
-                      scopes: SHOPIFY_SCOPES_STRING,
+                      scopes: SHOPIFY_CONFIG_SCOPES_STRING,
                     })}
                   </span>
                 </li>
               ))}
             </ol>
+            <p className="pl-5 text-amber-300/80 leading-relaxed">
+              {t.rich("form.shopifyGuide.protectedDataNote", SHOPIFY_GUIDE_TAGS)}
+            </p>
             <p className="pl-5 text-amber-300/80 leading-relaxed">
               {t.rich("form.shopifyGuide.scopesNote", SHOPIFY_GUIDE_TAGS)}
             </p>

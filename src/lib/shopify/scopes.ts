@@ -13,3 +13,11 @@ export const SHOPIFY_SCOPES = [
 ] as const;
 
 export const SHOPIFY_SCOPES_STRING = SHOPIFY_SCOPES.join(",");
+
+/**
+ * Scopes the merchant pastes into the app's "Access scopes" field. `read_all_orders`
+ * is not accepted there — it is granted via "Access requests → Read all orders".
+ */
+export const SHOPIFY_CONFIG_SCOPES_STRING = SHOPIFY_SCOPES.filter(
+  (s) => s !== "read_all_orders",
+).join(",");
